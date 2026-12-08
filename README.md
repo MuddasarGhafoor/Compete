@@ -1,107 +1,229 @@
+<div align="center">
+
+<img src="app/icon.svg" alt="Compete logo" width="96" />
+
 # Compete
 
-A habit tracker with friendly competition. Track your daily routine, connect with friends, and see who is keeping their habits best each week.
+A habit tracker with friendly competition. Track your daily routine, connect with friends, and see who is keeping their habits best each week, on a weekly leaderboard and in shared challenges.
+
+![Status](https://img.shields.io/badge/Status-In_development-CF9440?style=for-the-badge)
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![Better Auth](https://img.shields.io/badge/Auth-Better_Auth-000000?logo=betterauth&logoColor=white)
+
+</div>
 
 > **Status:** in active development. Solo tracking, the social features, challenges and the extras are built and run locally. Reminders and deploying online are next (see [Roadmap](#roadmap)).
 
+## Table of contents
+
+- [About](#about)
+- [Features](#features)
+- [How scoring works](#how-scoring-works)
+- [Pages](#pages)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Database](#database)
+- [Getting started](#getting-started)
+- [Test data and dev login](#test-data-and-dev-login)
+- [Scripts](#scripts)
+- [Development notes](#development-notes)
+- [Roadmap](#roadmap)
+- [License](#license)
+
+## About
+
+Most habit trackers are solo. **Compete** adds a little friendly pressure: you track your own routine, then compare with friends on a weekly leaderboard that resets every Monday, or join a shared challenge where everyone tracks the same habit. It's trust-based (only today and yesterday can be logged), mobile-first, and designed to feel calm rather than gamified: warm neutrals, a muted forest green, and serif headlines.
+
 ## Features
 
-**Daily tracking**
+### Daily tracking
+
 - Today page with a Today / Yesterday switch, a week strip and a checklist that updates instantly.
-- Habits are either done / not done, or a number target with an optional unit (e.g. 8 glasses).
+- Habits are either done / not done, or a number target with an optional unit (for example 8 glasses).
 - Each habit has an icon, a schedule (every day or chosen weekdays) and can be private.
 - Only today and yesterday can be logged (for forgotten check-ins).
 
-**Habits and progress**
-- Habit list with 14-day dots, streaks and 30-day completion rate; add, edit, reorder, archive, restore or delete.
+### Habits and progress
+
+- Habit list with 14-day dots, streaks and 30-day completion rate. Add, edit, reorder, archive, restore or delete.
 - Progress page: stat tiles, 7 / 30-day bar chart, 12-week trend, 6-month heatmap, achievements and a per-habit table.
 
-**Competing with friends**
+### Competing with friends
+
 - Mutual friend requests (both people must accept), search by name or username.
 - Weekly leaderboard (this week and last week, change from the week before, comparison chart). It resets every Monday.
 - Friend profiles with a head-to-head chart. Private habits only show as "a private habit".
 - Shared challenges: invite friends to track the same habit for a set period, with daily check-ins, standings and a day grid.
 - Friends' activity feed on the Today page.
 
-**Account**
+### Account
+
 - Email and password sign-in.
-- App lock: lock the app with a PIN instead of signing out (handy on a shared device). Five wrong tries sign you out.
+- **App lock**: lock the app with a PIN instead of signing out (handy on a shared device). Five wrong tries sign you out.
 - Settings for profile and username, timezone (auto-detected; it decides when your day starts), app lock, theme, password and deleting the account.
 - Light and dark mode (follows the system until you choose).
 - Mobile-first: a sidebar on desktop, a top bar and bottom tab bar on phones.
 
-### How scoring works
+## How scoring works
 
-- **Daily score:** the share of the day's scheduled habits you completed.
-- **Weekly score:** the average of the daily scores for finished days. Today only counts once it reaches 100%, so checking things off never lowers your score. Days with nothing scheduled don't count.
-- **Streak:** consecutive days at 100% (days with nothing scheduled are skipped; today doesn't break a streak while it's in progress).
+| Score | Rule |
+| --- | --- |
+| **Daily score** | The share of the day's scheduled habits you completed. |
+| **Weekly score** | The average of the daily scores for finished days. Today only counts once it reaches 100%, so checking things off never lowers your score. Days with nothing scheduled don't count. |
+| **Streak** | Consecutive days at 100%. Days with nothing scheduled are skipped, and today doesn't break a streak while it's in progress. |
 
 Scores, streaks and achievements are computed from check-ins, never stored. All rules live in [`lib/stats.ts`](lib/stats.ts).
 
+## Pages
+
+| Route | What it does |
+| --- | --- |
+| `/` | Landing page with a live demo card |
+| `/faq` | Searchable FAQ, filtered by topic |
+| `/sign-in`, `/sign-up` | Email and password sign-in and account creation |
+| `/today` | Check-ins for today or yesterday, stat tiles, week strip, mini leaderboard, challenge check-ins and friends' activity |
+| `/habits` | Habit list with history dots, streaks and completion rate |
+| `/progress` | Charts, heatmap, achievements and per-habit stats |
+| `/leaderboard` | This week's and last week's standings with a comparison chart |
+| `/friends`, `/friends/[username]` | Search, requests, friend list, and a friend's profile with a head-to-head chart |
+| `/challenges`, `/challenges/[id]` | Invites, active / upcoming / finished challenges, and a challenge's standings and day grid |
+| `/settings` | Profile, timezone, app lock, theme, password and account deletion |
+
 ## Tech stack
 
-- [Next.js 16](https://nextjs.org) (App Router, Cache Components, Turbopack), React 19, TypeScript
-- [Tailwind CSS v4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) on Base UI, [lucide](https://lucide.dev) icons, [Motion](https://motion.dev) for animation, Recharts for charts
-- PostgreSQL on [Neon](https://neon.com), accessed with [Prisma 7](https://www.prisma.io) through `@prisma/adapter-pg`
-- [Better Auth](https://www.better-auth.com) for email and password sign-in
-- pnpm
+| Layer | Technology |
+| --- | --- |
+| Framework | [Next.js 16](https://nextjs.org) (App Router, Cache Components, Server Actions, Turbopack), React 19 |
+| Language | TypeScript |
+| UI | [Tailwind CSS v4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) on Base UI, [lucide](https://lucide.dev) icons, [Motion](https://motion.dev) for animation, [Recharts](https://recharts.org) for charts, [Sonner](https://sonner.emilkowal.ski) toasts |
+| Database | PostgreSQL on [Neon](https://neon.com), accessed with [Prisma 7](https://www.prisma.io) through `@prisma/adapter-pg` |
+| Auth | [Better Auth](https://www.better-auth.com) (email and password, plus a server-only PIN lock) |
+| Package manager | pnpm |
+
+## Project structure
+
+```text
+app/
+├── (app)/           # Signed-in pages: today, habits, progress, leaderboard, friends, challenges, settings
+├── (auth)/          # Sign-in and sign-up
+├── actions/         # Server Actions (habits, check-ins, friends, challenges, profile, app lock)
+├── api/auth/        # Better Auth route
+├── faq/             # FAQ page
+├── icon.svg         # Tab icon (with favicon.ico and apple-icon.png)
+└── page.tsx         # Landing page
+components/
+├── app/             # App shell (sidebar, tab bar) and app UI
+├── charts/          # Daily, weekly, comparison charts and the heatmap
+└── ui/              # shadcn/ui components
+lib/
+├── data/            # Data loading (viewer and activity, friends and standings, challenges)
+├── stats.ts         # Scoring, streaks and achievements
+├── dates.ts         # Day handling in the user's timezone
+├── auth.ts          # Better Auth setup (including the app lock)
+└── prisma.ts        # Database client
+prisma/
+├── schema.prisma    # Database schema
+├── migrations/      # Migration history
+└── seed.ts          # Test data
+proxy.ts             # Redirects signed-out visitors away from app pages
+```
+
+## Database
+
+```mermaid
+erDiagram
+    user ||--o{ session : has
+    user ||--o{ account : has
+    user ||--o{ habit : tracks
+    habit ||--o{ check_in : "logged by"
+    user ||--o{ check_in : logs
+    user ||--o{ friendship : requests
+    user ||--o{ friendship : receives
+    user ||--o{ challenge : creates
+    challenge ||--o{ challenge_participant : has
+    user ||--o{ challenge_participant : joins
+    challenge ||--o{ challenge_check_in : has
+    user ||--o{ challenge_check_in : logs
+```
+
+| Table | Purpose |
+| --- | --- |
+| `user`, `session`, `account`, `verification` | Better Auth tables, plus username, timezone and the app lock PIN |
+| `habit` | A user's habit: name, icon, scheduled weekdays, target and unit, privacy, order, archive date |
+| `check_in` | One value per habit per day |
+| `friendship` | A friend request between two users, pending or accepted |
+| `challenge` | A shared challenge with a title, icon and date range |
+| `challenge_participant` | Who is invited to or has joined a challenge |
+| `challenge_check_in` | One check-in per participant per challenge day |
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js 20.9 or newer
-- pnpm (`corepack enable` sets it up)
-- A PostgreSQL database. The project uses Neon, but any Postgres works.
+- [Node.js](https://nodejs.org/) 20.9 or newer
+- [pnpm](https://pnpm.io/) (`corepack enable` sets it up)
+- A PostgreSQL database. The project uses [Neon](https://neon.com), but any Postgres works.
 
-### Setup
+### 1. Clone and install
 
-1. Install dependencies (this also generates the Prisma client):
+```bash
+git clone https://github.com/MuddasarGhafoor/Compete.git
+cd Compete
+pnpm install
+```
 
-   ```bash
-   pnpm install
-   ```
+Installing also generates the Prisma client.
 
-2. Create `.env` from the example and fill it in:
+### 2. Configure the environment
 
-   ```bash
-   cp .env.example .env
-   ```
+Create `.env` from the example and fill it in:
 
-   | Variable | What it is |
-   | --- | --- |
-   | `DATABASE_URL` | Pooled connection string, used by the app |
-   | `DATABASE_URL_UNPOOLED` | Direct connection string, used by Prisma migrations |
-   | `BETTER_AUTH_SECRET` | A random secret, e.g. from `openssl rand -base64 32` |
-   | `BETTER_AUTH_URL` | The app's URL, `http://localhost:3000` locally |
-   | `DEV_LOGIN` | `"true"` to enable the one-click dev login (development only) |
+```bash
+cp .env.example .env
+```
 
-   With Neon, the CLI can link a project and write the database variables for you:
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Pooled connection string, used by the app |
+| `DATABASE_URL_UNPOOLED` | Direct connection string, used by Prisma migrations |
+| `BETTER_AUTH_SECRET` | A random secret, for example from `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | The app's URL, `http://localhost:3000` locally |
+| `DEV_LOGIN` | `"true"` to enable the one-click dev login (development only) |
 
-   ```bash
-   pnpm dlx neon@latest link
-   pnpm dlx neon@latest env pull
-   ```
+With Neon, the CLI can link a project and write the database variables for you:
 
-3. Create the database tables:
+```bash
+pnpm dlx neon@latest link
+pnpm dlx neon@latest env pull
+```
 
-   ```bash
-   pnpm exec prisma migrate deploy
-   ```
+### 3. Create the database tables
 
-4. Optionally, add test users and data (see below):
+```bash
+pnpm exec prisma migrate deploy
+```
 
-   ```bash
-   pnpm db:seed
-   ```
+### 4. Add test data (optional)
 
-5. Start the dev server and open [http://localhost:3000](http://localhost:3000):
+```bash
+pnpm db:seed
+```
 
-   ```bash
-   pnpm run dev
-   ```
+### 5. Run the app
 
-### Test data and dev login
+```bash
+pnpm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Test data and dev login
 
 `pnpm db:seed` creates a Dev User plus five test users (`@compete.test` emails) with habits, about nine weeks of check-ins, friendships, pending requests and challenges. It can be re-run at any time and only replaces those test users. Real accounts are never touched. The shared test password is in [`prisma/seed.ts`](prisma/seed.ts).
 
@@ -109,7 +231,7 @@ With `DEV_LOGIN="true"` and `pnpm run dev`, a wrench icon in the site header sig
 
 ## Scripts
 
-| Command | What it does |
+| Command | Description |
 | --- | --- |
 | `pnpm run dev` | Start the development server |
 | `pnpm build` | Build for production |
@@ -119,32 +241,6 @@ With `DEV_LOGIN="true"` and `pnpm run dev`, a wrench icon in the site header sig
 | `pnpm db:seed` | Recreate the test users and data |
 | `pnpm db:studio` | Open Prisma Studio to browse the database |
 | `pnpm clean` | Delete `.next` (fixes a stale Turbopack cache) |
-
-## Project structure
-
-```
-app/
-  (app)/          signed-in pages: today, habits, progress, leaderboard, friends, challenges, settings
-  (auth)/         sign-in and sign-up
-  actions/        Server Actions (habits, check-ins, friends, challenges, profile, app lock)
-  api/auth/       Better Auth route
-  faq/            FAQ page
-  page.tsx        landing page
-components/
-  app/            app shell (sidebar, tab bar) and app UI
-  ui/             shadcn/ui components
-lib/
-  data/           data loading (viewer and activity, friends and standings, challenges)
-  stats.ts        scoring, streaks and achievements
-  dates.ts        day handling in the user's timezone
-  auth.ts         Better Auth setup (including the app lock)
-  prisma.ts       database client
-prisma/
-  schema.prisma   database schema
-  migrations/     migration history
-  seed.ts         test data
-proxy.ts          redirects signed-out visitors away from app pages
-```
 
 ## Development notes
 
@@ -162,3 +258,15 @@ proxy.ts          redirects signed-out visitors away from app pages
 - [ ] Reminders (push or email notifications)
 - [ ] Deploy online
 - [ ] Google sign-in (maybe)
+
+## License
+
+No license. This is a personal project and all rights are reserved.
+
+---
+
+<div align="center">
+
+Built by [MuddasarGhafoor](https://github.com/MuddasarGhafoor)
+
+</div>
