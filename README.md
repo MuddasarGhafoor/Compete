@@ -18,7 +18,7 @@ A habit tracker with friendly competition. Track your daily routine, connect wit
 
 </div>
 
-> **Status:** in active development. Solo tracking, the social features, challenges and the extras are built and run locally. Reminders and deploying online are next (see [Roadmap](#roadmap)).
+> **Status:** in active development. Solo tracking, the social features, challenges and the extras are built and run locally. Deploying online is next (see [Roadmap](#roadmap)).
 
 ## Table of contents
 
@@ -66,6 +66,7 @@ Most habit trackers are solo. **Compete** adds a little friendly pressure: you t
 
 - Email and password sign-in, with a "Forgot password" link by email.
 - Limits on wrong passwords, sign-ups and reset emails.
+- Reminders as browser notifications: what's left today (at a time you pick), friend requests, challenge invites and the weekly result.
 - **App lock**: lock the app with a PIN instead of signing out (handy on a shared device). Five wrong tries sign you out.
 - Settings for profile and username, timezone (auto-detected; it decides when your day starts), app lock, theme, password and deleting the account.
 - Light and dark mode (follows the system until you choose).
@@ -131,6 +132,8 @@ lib/
 ├── auth.ts          # Better Auth setup (including the app lock and the try limits)
 ├── rate-limit.ts    # Limits on sign-in, sign-up and password tries
 ├── email.ts         # Password reset email
+├── reminders.ts     # Who gets which notification, and when
+├── push.ts          # Sends notifications to browsers (Web Push)
 └── prisma.ts        # Database client
 prisma/
 ├── schema.prisma    # Database schema
@@ -166,6 +169,8 @@ erDiagram
 | `challenge` | A shared challenge with a title, icon and date range |
 | `challenge_participant` | Who is invited to or has joined a challenge |
 | `challenge_check_in` | One check-in per participant per challenge day |
+| `reminder_settings` | What each user wants to be notified about, and when |
+| `push_device` | Browsers that get notifications (removed on sign-out) |
 | `rate_limit` | Recent tries on the sign-in and password forms (hashed keys only) |
 
 ## Getting started
@@ -201,6 +206,8 @@ cp .env.example .env
 | `BETTER_AUTH_SECRET` | A random secret, for example from `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The app's URL, `http://localhost:3000` locally |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | The Gmail account that sends password reset emails, and its Google [app password](https://myaccount.google.com/apppasswords). Optional in development: without them the link is printed in the terminal |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Keys for sending notifications: `pnpm dlx web-push generate-vapid-keys`. Without them, reminders are hidden |
+| `CRON_SECRET` | Password for the schedule that calls `/api/reminders` every 15 minutes. In development, `pnpm reminders` does that job while it runs |
 | `DEV_LOGIN` | `"true"` to enable the one-click dev login (development only) |
 
 With Neon, the CLI can link a project and write the database variables for you:
@@ -262,7 +269,7 @@ With `DEV_LOGIN="true"` and `pnpm run dev`, a wrench icon in the site header sig
 - [x] Social: friends, leaderboard, activity feed, privacy
 - [x] Challenges
 - [x] Extras: achievements, app lock, dark mode, test data
-- [ ] Reminders (push or email notifications)
+- [x] Reminders (browser notifications)
 - [ ] Deploy online
 - [ ] Google sign-in (maybe)
 

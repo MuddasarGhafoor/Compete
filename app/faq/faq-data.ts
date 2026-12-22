@@ -33,6 +33,11 @@ export const faqGroups: FaqGroup[] = [
         a: "Three to five is a good start. Your score is a percentage, so a short list you actually finish beats a long one you don't.",
       },
       {
+        id: "reminders",
+        q: "Can Compete remind me?",
+        a: "Yes. Turn on reminders in Settings and pick a time. You'll get a notification with what's left that day, and nothing if you're already done. You can also hear about friend requests, challenge invites and your weekly result. On an iPhone, add Compete to your Home Screen first.",
+      },
+      {
         id: "forgot-password",
         q: "What if I forget my password?",
         a: "Choose \"Forgot password?\" on the sign-in page and enter your email. We'll send you a link to set a new one. It works once, for an hour.",

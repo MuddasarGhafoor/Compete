@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { PageHeader } from "@/components/app/page-header";
 import { PinSettings } from "@/components/app/pin-settings";
+import { ReminderSettings } from "@/components/app/reminder-settings";
 import { PageSkeleton } from "@/components/app/require-session";
 import { DeleteAccountButton, PasswordForm, ProfileForm, TimezoneForm } from "@/components/app/settings-forms";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -12,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getViewer } from "@/lib/data/core";
 import { formatDay } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { pushPublicKey } from "@/lib/push";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -27,7 +29,11 @@ export default function SettingsPage() {
 
 async function SettingsContent() {
   const viewer = await getViewer();
-  const security = await prisma.user.findUnique({ where: { id: viewer.id }, select: { pinHash: true } });
+  const [security, reminders, devices] = await Promise.all([
+    prisma.user.findUnique({ where: { id: viewer.id }, select: { pinHash: true } }),
+    prisma.reminderSettings.findUnique({ where: { userId: viewer.id } }),
+    prisma.pushDevice.findMany({ where: { userId: viewer.id }, select: { endpoint: true } }),
+  ]);
   const zones = Intl.supportedValuesOf("timeZone");
   if (viewer.timezone && !zones.includes(viewer.timezone)) zones.unshift(viewer.timezone);
 
@@ -46,6 +52,26 @@ async function SettingsContent() {
         >
           <TimezoneForm timezone={viewer.timezone} zones={zones} />
         </SettingsSection>
+
+        {pushPublicKey && (
+          <SettingsSection
+            title="Reminders"
+            description="Notifications about what's left today and news from friends. Your choices apply to all your devices."
+          >
+            <ReminderSettings
+              user={{ id: viewer.id, sessionId: viewer.sessionId ?? "", publicKey: pushPublicKey }}
+              choices={{
+                daily: reminders?.daily ?? true,
+                dailyMinutes: reminders?.dailyMinutes ?? 1200,
+                challengeCheckIns: reminders?.challengeCheckIns ?? true,
+                friendRequests: reminders?.friendRequests ?? true,
+                challengeInvites: reminders?.challengeInvites ?? true,
+                weeklyResult: reminders?.weeklyResult ?? true,
+              }}
+              endpoints={devices.map((device) => device.endpoint)}
+            />
+          </SettingsSection>
+        )}
 
         <SettingsSection title="App lock" description="Lock the app with a PIN instead of signing out. Handy on a shared device.">
           <PinSettings hasPin={Boolean(security?.pinHash)} />

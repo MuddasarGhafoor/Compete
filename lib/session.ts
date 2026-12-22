@@ -15,6 +15,8 @@ export type CurrentUser = {
   timezone: string | null;
   /** Locked with the PIN lock: the app stays closed until the PIN is entered. */
   locked: boolean;
+  /** The Better Auth session (not its secret token); missing with dev login. */
+  sessionId?: string;
   /** True when signed in through the development-only dev login. */
   isDevUser?: boolean;
 };
@@ -68,6 +70,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       username: username ?? null,
       timezone: timezone ?? null,
       locked: Boolean(session.session.locked),
+      sessionId: session.session.id,
     };
   }
 

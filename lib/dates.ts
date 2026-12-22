@@ -33,6 +33,18 @@ export function dayIn(timeZone: string, instant: Date = new Date()): DateStr {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+/** Minutes since midnight on the clock in a timezone (8:00 PM = 1200). */
+export function minutesIn(timeZone: string, instant: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return get("hour") * 60 + get("minute");
+}
+
 /** Midnight UTC for a day (how @db.Date columns are read and written). */
 export function toDbDate(day: DateStr): Date {
   return new Date(`${day}T00:00:00.000Z`);

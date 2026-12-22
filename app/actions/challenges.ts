@@ -2,11 +2,13 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { isHabitIconName } from "@/components/habit-icon";
 import { getViewer } from "@/lib/data/core";
 import { getFriendIds } from "@/lib/data/social";
 import { addDays, daysBetween, fromDbDate, isValidDay, toDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { notifyChallengeInvite } from "@/lib/reminders";
 import { fail, ok, type ActionResult } from "@/lib/validation";
 
 export type ChallengeInput = {
@@ -52,6 +54,7 @@ export async function createChallenge(input: ChallengeInput): Promise<ActionResu
     },
   });
 
+  after(() => Promise.all(invitees.map((userId) => notifyChallengeInvite(viewer, userId, challenge))));
   refresh();
   return { ok: true, message: "Challenge created", id: challenge.id };
 }

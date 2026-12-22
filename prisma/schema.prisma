@@ -38,22 +38,25 @@ model User {
   createdChallenges       Challenge[]
   challengeParticipations ChallengeParticipant[]
   challengeCheckIns       ChallengeCheckIn[]
+  reminderSettings        ReminderSettings?
+  pushDevices             PushDevice[]
 
   @@map("user")
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String       @id
+  expiresAt   DateTime
+  token       String       @unique
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  ipAddress   String?
+  userAgent   String?
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Locked sessions need the user's PIN to open the app again (Better Auth additionalField)
-  locked    Boolean  @default(false)
+  locked      Boolean      @default(false)
+  pushDevices PushDevice[]
 
   @@index([userId])
   @@map("session")
@@ -226,4 +229,49 @@ model ChallengeCheckIn {
 
   @@unique([challengeId, userId, date])
   @@map("challenge_check_in")
+}
+
+// ---------------------------------------------------------------------------
+// Reminders (see lib/reminders.ts)
+// ---------------------------------------------------------------------------
+
+/// What a user wants to be notified about. Created when they first turn reminders on or close
+/// the offer on the Today page, so no row means they haven't been asked yet.
+model ReminderSettings {
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The daily reminder about unfinished habits
+  daily             Boolean   @default(true)
+  /// When it comes, in minutes after midnight in the user's timezone (1200 = 8:00 PM)
+  dailyMinutes      Int       @default(1200)
+  /// Include unfinished challenge check-ins in the daily reminder
+  challengeCheckIns Boolean   @default(true)
+  friendRequests    Boolean   @default(true)
+  challengeInvites  Boolean   @default(true)
+  weeklyResult      Boolean   @default(true)
+  /// The user's local day each one was last handled, so nothing is sent twice
+  lastDailyOn       DateTime? @db.Date
+  lastWeeklyOn      DateTime? @db.Date
+
+  @@map("reminder_settings")
+}
+
+/// A browser that gets a user's notifications
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Deleted with the session, so signing out stops the notifications on that device.
+  /// Null only for dev login, which has no session.
+  sessionId String?
+  session   Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// The browser's push address and the keys that encrypt messages to it
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("push_device")
 }

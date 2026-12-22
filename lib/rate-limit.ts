@@ -73,3 +73,9 @@ export async function clearSignInTries(email: string) {
 export async function clearConfirmTries(userId: string) {
   await prisma.rateLimit.deleteMany({ where: { key: { in: limits.confirmPassword(userId).map((limit) => limit.key) } } });
 }
+
+/** Counts a notification caused by a person and says whether it may still be sent (at most `max` a day). */
+export async function allowNotice(key: string, max: number): Promise<boolean> {
+  const { count } = await countTry({ key: `notice:${hash(key)}`, max, seconds: 24 * 60 * MINUTE });
+  return count <= max;
+}

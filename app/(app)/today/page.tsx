@@ -8,6 +8,7 @@ import { HabitChecklist } from "@/components/app/habit-checklist";
 import { HabitFormDialog } from "@/components/app/habit-form-dialog";
 import { PageHeader } from "@/components/app/page-header";
 import { PersonAvatar } from "@/components/app/person-avatar";
+import { ReminderOffer } from "@/components/app/reminder-offer";
 import { SegmentedLinks } from "@/components/app/segmented-links";
 import { StatCard } from "@/components/app/stat-card";
 import { WeekStrip } from "@/components/app/week-strip";
@@ -19,6 +20,8 @@ import { getViewer, loadUserActivity } from "@/lib/data/core";
 import { buildStandings, friendsFrom, getSocial } from "@/lib/data/social";
 import { addDays, dayRange, formatDay, startOfWeek, timeAgo } from "@/lib/dates";
 import { formatPercent, ordinal, plural } from "@/lib/format";
+import { prisma } from "@/lib/prisma";
+import { pushPublicKey } from "@/lib/push";
 import { currentStreak, dailyStats, indexCheckIns, isScheduledOn, valueOn, weekScore } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -46,10 +49,11 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
   const from = addDays(viewer.today, -90);
   // Everything in one parallel wave of database queries.
   const socialFrom = friendsFrom(viewer.today);
-  const [activity, social, challenges] = await Promise.all([
+  const [activity, social, challenges, reminders] = await Promise.all([
     loadUserActivity(viewer.id, viewer.tz, from),
     getSocial(viewer, socialFrom),
     getChallenges(viewer),
+    prisma.reminderSettings.findUnique({ where: { userId: viewer.id }, select: { userId: true } }),
   ]);
   const standings = buildStandings(viewer, activity, from, social.friends, socialFrom, weekStart);
   const feed = social.feed.slice(0, 6);
@@ -170,6 +174,10 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
                 />
               </div>
             </>
+          )}
+          {/* Offered until they turn reminders on or close it (either one saves a settings row) */}
+          {pushPublicKey && !reminders && !isYesterday && activeHabits.length > 0 && (
+            <ReminderOffer user={{ id: viewer.id, sessionId: viewer.sessionId ?? "", publicKey: pushPublicKey }} />
           )}
         </div>
 

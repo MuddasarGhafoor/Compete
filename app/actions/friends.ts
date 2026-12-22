@@ -1,8 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { getViewer } from "@/lib/data/core";
 import { prisma } from "@/lib/prisma";
+import { notifyFriendAccepted, notifyFriendRequest } from "@/lib/reminders";
 import { fail, ok, type ActionResult } from "@/lib/validation";
 
 export async function sendFriendRequest(userId: string): Promise<ActionResult> {
@@ -29,11 +31,13 @@ export async function sendFriendRequest(userId: string): Promise<ActionResult> {
       where: { id: existing.id },
       data: { status: "ACCEPTED", respondedAt: new Date() },
     });
+    after(() => notifyFriendAccepted(viewer, userId));
     refresh();
     return ok(`You and ${target.name} are now friends`);
   }
 
   await prisma.friendship.create({ data: { requesterId: viewer.id, addresseeId: userId } });
+  after(() => notifyFriendRequest(viewer, userId));
   refresh();
   return ok(`Friend request sent to ${target.name}`);
 }
@@ -50,6 +54,7 @@ export async function respondToFriendRequest(friendshipId: string, accept: boole
       where: { id: friendshipId },
       data: { status: "ACCEPTED", respondedAt: new Date() },
     });
+    after(() => notifyFriendAccepted(viewer, request.requesterId));
   } else {
     await prisma.friendship.delete({ where: { id: friendshipId } });
   }

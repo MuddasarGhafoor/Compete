@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { MobileTabBar, MobileTabBarFallback } from "@/components/app/app-nav";
 import { MobileTopBar } from "@/components/app/mobile-top-bar";
+import { ReminderSync } from "@/components/app/reminder-sync";
 import { TimezoneSync } from "@/components/app/timezone-sync";
 import { Container } from "@/components/container";
+import { pushPublicKey } from "@/lib/push";
 import { getCurrentUser } from "@/lib/session";
 
 /*
@@ -29,14 +31,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       <Suspense fallback={null}>
-        <TimezoneSyncLoader />
+        <BrowserSync />
       </Suspense>
     </div>
   );
 }
 
-/** Saves the browser's timezone on first visit (reads the session, so it's suspended). */
-async function TimezoneSyncLoader() {
+/** Saves the browser's timezone on first visit and keeps reminders on (reads the session, so it's suspended). */
+async function BrowserSync() {
   const user = await getCurrentUser();
-  return user ? <TimezoneSync current={user.timezone} /> : null;
+  if (!user || user.locked) return null;
+  return (
+    <>
+      <TimezoneSync current={user.timezone} />
+      {pushPublicKey && <ReminderSync userId={user.id} sessionId={user.sessionId ?? ""} publicKey={pushPublicKey} />}
+    </>
+  );
 }
