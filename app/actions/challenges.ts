@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { isHabitIconName } from "@/components/habit-icon";
+import type { ChallengeKind } from "@/lib/data/challenges";
 import { getViewer } from "@/lib/data/core";
 import { getFriendIds } from "@/lib/data/social";
 import { addDays, daysBetween, fromDbDate, isValidDay, toDbDate } from "@/lib/dates";
@@ -15,6 +16,7 @@ export type ChallengeInput = {
   title: string;
   description: string;
   icon: string;
+  kind: ChallengeKind;
   startDate: string;
   durationDays: number;
   inviteeIds: string[];
@@ -27,6 +29,7 @@ export async function createChallenge(input: ChallengeInput): Promise<ActionResu
   if (title.length < 3 || title.length > 60) return fail("Give the challenge a title (3–60 characters).");
   const description = input.description.trim().slice(0, 200) || null;
   if (!isHabitIconName(input.icon)) return fail("Pick an icon.");
+  if (input.kind !== "check-in" && input.kind !== "gym") return fail("Pick what counts.");
   if (!isValidDay(input.startDate)) return fail("Pick a start date.");
   if (input.startDate < viewer.today) return fail("The start date can't be in the past.");
   if (daysBetween(viewer.today, input.startDate) > 60) return fail("Start within the next 60 days.");
@@ -42,6 +45,7 @@ export async function createChallenge(input: ChallengeInput): Promise<ActionResu
       title,
       description,
       icon: input.icon,
+      kind: input.kind,
       startDate: toDbDate(input.startDate),
       endDate: toDbDate(addDays(input.startDate, duration - 1)),
       creatorId: viewer.id,
@@ -87,9 +91,10 @@ export async function toggleChallengeCheckIn(challengeId: string, day: string): 
 
   const participant = await prisma.challengeParticipant.findFirst({
     where: { challengeId, userId: viewer.id, status: "JOINED" },
-    include: { challenge: { select: { startDate: true, endDate: true } } },
+    include: { challenge: { select: { startDate: true, endDate: true, kind: true } } },
   });
   if (!participant) return fail("Join the challenge first.");
+  if (participant.challenge.kind === "gym") return fail("Finish a workout in Gym and it counts by itself.");
   if (day < fromDbDate(participant.challenge.startDate) || day > fromDbDate(participant.challenge.endDate)) {
     return fail("That day isn't part of the challenge.");
   }

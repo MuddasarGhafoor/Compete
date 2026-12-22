@@ -6,20 +6,21 @@ import { ArrowLeft, ChevronRight, CircleCheck } from "lucide-react";
 import { PageSkeleton } from "@/components/app/require-session";
 import { ExerciseDialog } from "@/components/gym/exercise-dialog";
 import { ExerciseFigure } from "@/components/gym/exercise-figure";
-import { StartPlanButton } from "@/components/gym/plan-actions";
+import { StartPlanDialog } from "@/components/gym/plan-actions";
 import { WorkoutPlayer } from "@/components/gym/workout-player";
 import { getViewer } from "@/lib/data/core";
-import { getGymPlan } from "@/lib/data/gym";
+import { getExerciseHistory, getMyGym, otherPlans } from "@/lib/data/gym";
 import { formatDay } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { getLevel, isLevel } from "@/lib/gym/levels";
-import { describeAmount, getPlan, planDays } from "@/lib/gym/plans";
+import { getLevel } from "@/lib/gym/levels";
+import { describeAmount, getPlan, planWorkouts } from "@/lib/gym/plans";
+import { suggestDays } from "@/lib/gym/schedule";
 
 export const metadata: Metadata = {
   title: "Workout",
 };
 
-export default function WorkoutPage(props: PageProps<"/gym/[plan]/[day]">) {
+export default function WorkoutPage(props: PageProps<"/gym/[plan]/[workout]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
       <WorkoutContent params={props.params} searchParams={props.searchParams} />
@@ -33,30 +34,33 @@ const parts = [
   { id: "stretch", name: "Stretch" },
 ] as const;
 
-async function WorkoutContent({ params, searchParams }: Pick<PageProps<"/gym/[plan]/[day]">, "params" | "searchParams">) {
+async function WorkoutContent({ params, searchParams }: Pick<PageProps<"/gym/[plan]/[workout]">, "params" | "searchParams">) {
   const viewer = await getViewer();
-  const [{ plan: planId, day: dayParam }, { level: levelParam }] = await Promise.all([params, searchParams]);
+  const [{ plan: planId, workout: param }, { start }] = await Promise.all([params, searchParams]);
   const plan = getPlan(planId);
-  const day = /^\d{1,2}$/.test(dayParam) ? Number(dayParam) : 0;
-  if (!plan || day < 1 || day > 30) notFound();
-  const { setup, mine } = await getGymPlan(viewer, plan.id);
+  const number = /^\d{1,2}$/.test(param) ? Number(param) : 0;
+  if (!plan || number < 1) notFound();
+  const [{ setup, plans }, history] = await Promise.all([getMyGym(viewer), getExerciseHistory(viewer.id)]);
   if (!setup) redirect("/gym");
 
-  const asked = Number(levelParam);
-  const level = mine?.level ?? (isLevel(asked) ? asked : setup.level);
-  const workout = (mine?.days ?? planDays(plan, { ...setup, level }))[day - 1];
-  if (!workout) redirect(`/gym/${plan.id}`);
+  const mine = plans.find((item) => item.plan.id === plan.id);
+  const others = otherPlans(plans, plan.id);
+  const level = mine?.level ?? setup.level;
+  const days = mine?.days ?? suggestDays(plan.id, getLevel(level).perWeek, others);
+  const workouts = mine?.workouts ?? planWorkouts(plan, { ...setup, level }, days);
+  const workout = workouts[number - 1];
+  if (!workout) notFound();
 
-  const { next = null, nextOn = viewer.today, done = new Set<number>() } = mine?.progress ?? {};
-  const isDone = done.has(day);
-  const isNext = next?.day === day;
-  const early = isNext && nextOn > viewer.today;
-  const sets = workout.items.reduce((sum, item) => sum + item.sets, 0);
+  const next = mine?.progress.next ?? null;
+  const isDone = mine?.progress.done.has(number) ?? false;
+  const isNext = next?.number === number;
+  const early = isNext && !mine?.progress.dueToday;
+  const past = new Map(history.map((item) => [item.exercise, item]));
 
   return (
     <div className="space-y-8">
       <Link
-        href={`/gym/${plan.id}${!mine && level !== setup.level ? `?level=${level}` : ""}`}
+        href={`/gym/${plan.id}`}
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
@@ -65,12 +69,12 @@ async function WorkoutContent({ params, searchParams }: Pick<PageProps<"/gym/[pl
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Day {day}: {workout.title}
-          </h1>
+          <p className="text-sm text-muted-foreground">
+            Workout {number} of {workouts.length}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{workout.title}</h1>
           <p className="mt-1.5 text-muted-foreground">
-            {getLevel(level).name} · about {workout.minutes} minutes · {plural(workout.items.length, "exercise")} ·{" "}
-            {plural(sets, "set")}
+            {getLevel(level).name} · about {workout.minutes} minutes · {plural(workout.items.length, "exercise")}
           </p>
           {isDone && (
             <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-primary">
@@ -78,33 +82,37 @@ async function WorkoutContent({ params, searchParams }: Pick<PageProps<"/gym/[pl
               You&apos;ve done this workout
             </p>
           )}
-          {early && (
+          {early && mine && (
             <p className="mt-2 text-sm">
-              Planned for {formatDay(nextOn, { weekday: "long" })}. Resting first helps your muscles recover.
+              Planned for {formatDay(mine.progress.nextOn, { weekday: "long" })}. You can do it earlier, but rest helps your muscles.
             </p>
           )}
         </div>
         <div className="shrink-0">
           {!mine ? (
-            <StartPlanButton planId={plan.id} level={level} label="Start this plan" />
+            <StartPlanDialog plan={{ id: plan.id, name: plan.name }} others={others} value={{ level, days }} />
           ) : isDone || isNext ? (
             <WorkoutPlayer
               planId={plan.id}
               planName={plan.name}
               planRowId={mine.id}
-              day={day}
+              number={number}
+              total={workouts.length}
               title={workout.title}
               items={workout.items}
               figure={setup.figure}
               today={viewer.today}
+              units={setup.units}
+              history={workout.items.flatMap((item) => past.get(item.exercise.id) ?? [])}
+              autoStart={start === "1" && isNext}
               label={isDone ? "Do it again" : early ? "Start anyway" : "Start workout"}
             />
           ) : (
             next && (
               <p className="text-sm text-muted-foreground">
                 Opens after{" "}
-                <Link href={`/gym/${plan.id}/${next.day}`} className="font-medium text-foreground underline-offset-4 hover:underline">
-                  day {next.day}
+                <Link href={`/gym/${plan.id}/${next.number}`} className="font-medium text-foreground underline underline-offset-4">
+                  workout {next.number}
                 </Link>
               </p>
             )
@@ -124,6 +132,8 @@ async function WorkoutContent({ params, searchParams }: Pick<PageProps<"/gym/[pl
                   <ExerciseDialog
                     exercise={item.exercise}
                     figure={setup.figure}
+                    history={past.get(item.exercise.id)}
+                    units={setup.units}
                     trigger={
                       <button
                         type="button"
@@ -132,7 +142,7 @@ async function WorkoutContent({ params, searchParams }: Pick<PageProps<"/gym/[pl
                     }
                   >
                     <span className="block h-16 w-20 shrink-0 rounded-lg bg-secondary p-1">
-                      <ExerciseFigure motion={item.exercise.motion} figure={setup.figure} />
+                      <ExerciseFigure motion={item.exercise.motion} figure={setup.figure} still />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-medium">{item.exercise.name}</span>

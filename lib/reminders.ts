@@ -1,5 +1,6 @@
 import "server-only";
 import { loadUserActivity } from "@/lib/data/core";
+import { getMyGym } from "@/lib/data/gym";
 import { buildStandings, friendsFrom, getSocial } from "@/lib/data/social";
 import { addDays, dayIn, fromDbDate, minutesIn, safeTimeZone, startOfWeek, toDbDate, type DateStr } from "@/lib/dates";
 import { joinWords, ordinal, plural } from "@/lib/format";
@@ -52,7 +53,7 @@ export async function runReminders(now = new Date()) {
     const minutes = minutesIn(tz, now);
 
     if (settings.daily && isDue(minutes, settings.dailyMinutes, person.today, settings.lastDailyOn)) {
-      jobs.push(() => sendOnce(person, "lastDailyOn", () => dailyMessage(person, settings.challengeCheckIns)));
+      jobs.push(() => sendOnce(person, "lastDailyOn", () => dailyMessage(person, settings)));
     }
     if (
       settings.weeklyResult &&
@@ -94,13 +95,19 @@ async function sendOnce(
 }
 
 /** What's left today, or null when the day is done (or nothing was scheduled). */
-async function dailyMessage({ id, tz, today }: Person, withChallenges: boolean): Promise<PushMessage | null> {
+async function dailyMessage(
+  { id, tz, today }: Person,
+  settings: { challengeCheckIns: boolean; workouts: boolean },
+): Promise<PushMessage | null> {
   const day = toDbDate(today);
-  const [activity, challenges] = await Promise.all([
+  const [activity, { setup, plans }, challenges] = await Promise.all([
     loadUserActivity(id, tz, today),
-    withChallenges
+    getMyGym({ id, tz, today }),
+    settings.challengeCheckIns
       ? prisma.challenge.findMany({
           where: {
+            // Gym challenges count workouts, which are in the list already.
+            kind: "check-in",
             startDate: { lte: day },
             endDate: { gte: day },
             participants: { some: { userId: id, status: "JOINED" } },
@@ -113,13 +120,19 @@ async function dailyMessage({ id, tz, today }: Person, withChallenges: boolean):
   ]);
   const index = indexCheckIns(activity.checkIns);
   const habits = activity.habits.filter(
-    (habit) => isScheduledOn(habit, today) && valueOn(index, habit.id, today) < habit.target,
+    (habit) =>
+      isScheduledOn(habit, today) &&
+      valueOn(index, habit.id, today) < habit.target &&
+      // The Workout habit is covered by the workouts themselves.
+      habit.id !== setup?.habit?.id,
   );
-  const total = habits.length + challenges.length;
+  const workouts = settings.workouts ? plans.filter((item) => item.progress.dueToday) : [];
+  const total = habits.length + workouts.length + challenges.length;
   if (total === 0) return null;
 
   // Other people can see a lock screen, so private habits are only counted.
   const names = [
+    ...(setup?.shareWorkouts ? workouts.map((item) => `${item.plan.name} workout`) : []),
     ...habits.filter((habit) => !habit.isPrivate).map((habit) => habit.name),
     ...challenges.map((challenge) => challenge.title),
   ];
@@ -131,8 +144,10 @@ async function dailyMessage({ id, tz, today }: Person, withChallenges: boolean):
 
   return {
     title: habits.length
-      ? `${plural(habits.length, "habit")} left today`
-      : `${plural(challenges.length, "challenge check-in")} left today`,
+      ? `${plural(habits.length + workouts.length, "habit")} left today`
+      : workouts.length
+        ? `${plural(workouts.length, "workout")} left today`
+        : `${plural(challenges.length, "challenge check-in")} left today`,
     body: joinWords(shown),
     url: "/today",
     tag: "daily",

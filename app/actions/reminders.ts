@@ -64,7 +64,7 @@ export async function removeDevice(endpoint: string): Promise<ActionResult> {
   return ok("Reminders are off on this device");
 }
 
-const switches = ["daily", "challengeCheckIns", "friendRequests", "challengeInvites", "weeklyResult"] as const;
+const switches = ["daily", "workouts", "challengeCheckIns", "friendRequests", "challengeInvites", "weeklyResult"] as const;
 export type ReminderChoices = Record<(typeof switches)[number], boolean> & { dailyMinutes: number };
 
 export async function updateReminders(change: Partial<ReminderChoices>): Promise<ActionResult> {

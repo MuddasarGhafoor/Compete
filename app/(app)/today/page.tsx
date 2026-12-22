@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArrowRight, CalendarOff, Crown, Flame, ListPlus, Plus, Target, Trophy, Users } from "lucide-react";
 import { ChallengeCheckButton } from "@/components/app/challenge-check-button";
 import { EmptyState } from "@/components/app/empty-state";
+import { GymChallengeStatus } from "@/components/app/gym-challenge-status";
 import { HabitChecklist } from "@/components/app/habit-checklist";
 import { HabitFormDialog } from "@/components/app/habit-form-dialog";
 import { PageHeader } from "@/components/app/page-header";
@@ -11,12 +12,15 @@ import { PersonAvatar } from "@/components/app/person-avatar";
 import { ReminderOffer } from "@/components/app/reminder-offer";
 import { SegmentedLinks } from "@/components/app/segmented-links";
 import { StatCard } from "@/components/app/stat-card";
+import { TodayWorkouts } from "@/components/app/today-workouts";
 import { WeekStrip } from "@/components/app/week-strip";
 import { HabitIcon } from "@/components/habit-icon";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getChallenges } from "@/lib/data/challenges";
 import { getViewer, loadUserActivity } from "@/lib/data/core";
+import { getMyGym } from "@/lib/data/gym";
+import { getFriendWorkouts } from "@/lib/data/gym-social";
 import { buildStandings, friendsFrom, getSocial } from "@/lib/data/social";
 import { addDays, dayRange, formatDay, startOfWeek, timeAgo } from "@/lib/dates";
 import { formatPercent, ordinal, plural } from "@/lib/format";
@@ -49,14 +53,25 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
   const from = addDays(viewer.today, -90);
   // Everything in one parallel wave of database queries.
   const socialFrom = friendsFrom(viewer.today);
-  const [activity, social, challenges, reminders] = await Promise.all([
+  const [activity, social, challenges, gym, friendWorkouts, reminders] = await Promise.all([
     loadUserActivity(viewer.id, viewer.tz, from),
     getSocial(viewer, socialFrom),
     getChallenges(viewer),
+    getMyGym(viewer),
+    getFriendWorkouts(viewer),
     prisma.reminderSettings.findUnique({ where: { userId: viewer.id }, select: { userId: true } }),
   ]);
   const standings = buildStandings(viewer, activity, from, social.friends, socialFrom, weekStart);
-  const feed = social.feed.slice(0, 6);
+  // A friend's workout is shown by its own name, not also as their Workout habit.
+  const sameWorkout = new Set(friendWorkouts.map((workout) => `${workout.habitId}-${workout.date}`));
+  const feed = [
+    ...social.feed
+      .filter((item) => !sameWorkout.has(item.id))
+      .map(({ id, person, at, habitName }) => ({ id, person, at, verb: "completed", what: habitName, more: "" })),
+    ...friendWorkouts.map(({ id, person, at, name, minutes }) => ({ id, person, at, verb: "trained", what: name, more: `, ${minutes} min` })),
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 6);
 
   const index = indexCheckIns(activity.checkIns);
   const days = dailyStats(activity.habits, index, from, viewer.today);
@@ -134,6 +149,7 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-3">
+          {!isYesterday && <TodayWorkouts plans={gym.plans} />}
           {activeHabits.length === 0 ? (
             <EmptyState
               icon={ListPlus}
@@ -251,7 +267,12 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
                           Day {challenge.elapsedDays} of {challenge.totalDays}
                         </span>
                       </Link>
-                      {inRange && <ChallengeCheckButton key={day} challengeId={challenge.id} day={day} done={doneOnDay} />}
+                      {inRange &&
+                        (challenge.kind === "gym" ? (
+                          <GymChallengeStatus done={doneOnDay} today={!isYesterday} />
+                        ) : (
+                          <ChallengeCheckButton key={day} challengeId={challenge.id} day={day} done={doneOnDay} />
+                        ))}
                     </div>
                   );
                 })}
@@ -271,12 +292,13 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
                     <li key={item.id} className="flex items-start gap-3 text-sm">
                       <PersonAvatar name={item.person.name} size="sm" />
                       <p className="min-w-0 flex-1 text-muted-foreground">
-                        <span className="font-medium text-foreground">{item.person.name.split(" ")[0]}</span> completed{" "}
-                        {item.habitName ? (
-                          <span className="text-foreground">{item.habitName}</span>
+                        <span className="font-medium text-foreground">{item.person.name.split(" ")[0]}</span> {item.verb}{" "}
+                        {item.what ? (
+                          <span className="text-foreground">{item.what}</span>
                         ) : (
                           "a private habit"
                         )}
+                        {item.more}
                         <span className="block text-xs">{timeAgo(item.at)}</span>
                       </p>
                     </li>

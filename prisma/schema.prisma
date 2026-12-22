@@ -43,6 +43,9 @@ model User {
   gymProfile              GymProfile?
   gymPlans                GymPlan[]
   gymWorkouts             GymWorkout[]
+  gymResults              GymResult[]
+  gymWeeks                GymWeek[]
+  bodyWeights             BodyWeight[]
 
   @@map("user")
 }
@@ -122,6 +125,10 @@ model Habit {
   icon       String    @default("circle-check")
   /// Scheduled weekdays: 0 = Monday ... 6 = Sunday
   days       Int[]
+  /// Earlier schedules, oldest first: [{ "until": "2026-12-23", "days": [0, 2] }] were the days
+  /// before that date. Only used by the Workout habit, whose days follow the gym plans, so a new
+  /// plan can't turn past days into missed ones.
+  pastDays   Json?
   /// 1 = done / not done. Higher = a number target (e.g. 8 glasses).
   target     Int       @default(1)
   /// Optional unit for number targets, e.g. "glasses", "minutes"
@@ -133,6 +140,7 @@ model Habit {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   checkIns   CheckIn[]
+  gymProfile GymProfile?
 
   @@index([userId])
   @@map("habit")
@@ -186,6 +194,8 @@ model Friendship {
 
 model Challenge {
   id           String                 @id @default(cuid())
+  /// "check-in" = people check in themselves; "gym" = days with a finished workout count
+  kind         String                 @default("check-in")
   title        String
   description  String?
   icon         String                 @default("target")
@@ -249,6 +259,8 @@ model ReminderSettings {
   dailyMinutes      Int       @default(1200)
   /// Include unfinished challenge check-ins in the daily reminder
   challengeCheckIns Boolean   @default(true)
+  /// Include a planned workout in the daily reminder
+  workouts          Boolean   @default(true)
   friendRequests    Boolean   @default(true)
   challengeInvites  Boolean   @default(true)
   weeklyResult      Boolean   @default(true)
@@ -285,20 +297,31 @@ model PushDevice {
 
 /// What the plans are built from. No row = the Gym page shows its setup first.
 model GymProfile {
-  userId String   @id
-  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// "boy" or "girl": which figure is shown and which plan mixes are used
-  figure String
+  figure        String
+  /// What they want most (see lib/gym/goals.ts); decides which plans are suggested
+  goal          String   @default("fit")
   /// 1 = Starter ... 6 = Beast
-  level  Int
+  level         Int
   /// What the user has at home: "chair", "wall", "dumbbells", "bands"
-  gear   String[]
+  gear          String[]
+  /// "kg" or "lb"; weights are always stored in kilograms
+  units         String   @default("kg")
+  /// Friends see finished workouts and the weekly gym result
+  shareWorkouts Boolean  @default(true)
+  /// Finished workouts count on the Today page, through a habit called Workout
+  trackHabit    Boolean  @default(true)
+  /// That habit; made when the first plan starts
+  habitId       String?  @unique
+  habit         Habit?   @relation(fields: [habitId], references: [id], onDelete: SetNull)
 
   @@map("gym_profile")
 }
 
-/// A 30-day plan the user is doing now. Leaving or restarting a plan deletes the row; the finished
-/// workouts stay.
+/// A plan the user is doing now, on weekdays they picked. Leaving or restarting a plan deletes
+/// the row; the finished workouts stay.
 model GymPlan {
   id        String       @id @default(cuid())
   userId    String
@@ -306,6 +329,10 @@ model GymPlan {
   /// Plan id from lib/gym/plans.ts
   plan      String
   level     Int
+  /// Weekdays with a workout: 0 = Monday ... 6 = Sunday
+  days      Int[]        @default([0, 2, 4])
+  /// The user's local day from which these weekdays count
+  daysFrom  DateTime     @default(now()) @db.Date
   createdAt DateTime     @default(now())
   workouts  GymWorkout[]
 
@@ -316,23 +343,70 @@ model GymPlan {
 /// A finished workout
 model GymWorkout {
   /// Made in the browser when the workout starts, so saving twice can't count twice
-  id        String   @id
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gymPlanId String?
-  gymPlan   GymPlan? @relation(fields: [gymPlanId], references: [id], onDelete: SetNull)
-  plan      String
-  level     Int
-  /// Day of the plan (1-30)
-  day       Int
+  id           String      @id
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gymPlanId    String?
+  gymPlan      GymPlan?    @relation(fields: [gymPlanId], references: [id], onDelete: SetNull)
+  plan         String
+  level        Int
+  /// Which workout of the plan (1 = the first)
+  number       Int
   /// The user's local calendar day
-  date      DateTime @db.Date
-  seconds   Int
+  date         DateTime    @db.Date
+  seconds      Int
   /// How many exercises were done (not skipped)
-  exercises Int
-  createdAt DateTime @default(now())
+  exercises    Int
+  /// This workout finished the plan
+  finishedPlan Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  results      GymResult[]
 
   @@index([userId, date])
   @@index([gymPlanId])
   @@map("gym_workout")
+}
+
+/// What someone did of one exercise in a workout
+model GymResult {
+  workoutId String
+  workout   GymWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Exercise id from lib/gym/exercises
+  exercise  String
+  date      DateTime   @db.Date
+  /// Times or seconds for each set
+  sets      Int[]
+  /// Kilograms per hand, for dumbbell exercises
+  weight    Float?
+
+  @@id([workoutId, exercise])
+  @@index([userId, exercise])
+  @@map("gym_result")
+}
+
+/// How many workouts someone planned in a week, for the gym leaderboard. It can only go up during
+/// the week, so dropping a plan on Sunday doesn't improve the result.
+model GymWeek {
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Monday
+  week    DateTime @db.Date
+  planned Int
+
+  @@id([userId, week])
+  @@map("gym_week")
+}
+
+/// Always private
+model BodyWeight {
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   DateTime @db.Date
+  /// Kilograms
+  weight Float
+
+  @@id([userId, date])
+  @@map("body_weight")
 }

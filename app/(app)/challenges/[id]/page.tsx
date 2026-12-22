@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft, CalendarDays, Crown, Users } from "lucide-react";
 import { InviteButtons, LeaveOrDeleteChallenge } from "@/components/app/challenge-actions";
 import { ChallengeCheckButton } from "@/components/app/challenge-check-button";
+import { GymChallengeStatus } from "@/components/app/gym-challenge-status";
 import { PersonAvatar } from "@/components/app/person-avatar";
 import { PageSkeleton } from "@/components/app/require-session";
 import { StatCard } from "@/components/app/stat-card";
@@ -40,6 +41,7 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
   const invited = challenge.participants.filter((participant) => participant.status === "INVITED");
   const me = challenge.participants.find((participant) => participant.isYou);
   const isCreator = challenge.creatorId === viewer.id;
+  const isGym = challenge.kind === "gym";
   const canCheckIn = challenge.myStatus === "JOINED" && challenge.status === "active";
   const statusLabel = { upcoming: "Upcoming", active: "Active", finished: "Finished" }[challenge.status];
 
@@ -64,6 +66,11 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
               {isCreator ? "you" : challenge.creatorName}
             </p>
             {challenge.description && <p className="mt-3 max-w-xl text-sm">{challenge.description}</p>}
+            {isGym && (
+              <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+                Every day with a finished gym workout counts by itself. Everyone in this challenge sees which days you trained.
+              </p>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -91,9 +98,9 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
         />
         <StatCard
           icon={Crown}
-          label="Your check-ins"
+          label={isGym ? "Your workout days" : "Your check-ins"}
           value={`${me?.done ?? 0} / ${challenge.elapsedDays || challenge.totalDays}`}
-          hint={me?.status === "JOINED" ? "Days checked in so far" : "Join to start checking in"}
+          hint={me?.status !== "JOINED" ? "Join to take part" : isGym ? "Days you trained so far" : "Days checked in so far"}
           tone="warm"
         />
         <StatCard icon={Users} label="People" value={joined.length} hint={invited.length ? `${invited.length} invited` : "All joined"} />
@@ -103,15 +110,23 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
         <Card>
           <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-semibold">{challenge.doneToday ? "You're done for today" : "Did you stick to it today?"}</p>
-              <p className="text-sm text-muted-foreground">Check in once a day. Forgot yesterday? You can still log it.</p>
+              <p className="font-semibold">
+                {challenge.doneToday ? "You're done for today" : isGym ? "No workout yet today" : "Did you stick to it today?"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {isGym ? "Rest days are fine. The most workout days wins." : "Check in once a day. Forgot yesterday? You can still log it."}
+              </p>
             </div>
+            {isGym ? (
+              <GymChallengeStatus done={challenge.doneToday} />
+            ) : (
             <div className="flex gap-2">
               {yesterday >= challenge.startDate && (
                 <ChallengeCheckButton challengeId={challenge.id} day={yesterday} done={challenge.doneYesterday} label="Log yesterday" doneLabel="Yesterday done" size="lg" />
               )}
               <ChallengeCheckButton challengeId={challenge.id} day={viewer.today} done={challenge.doneToday} label="Check in today" doneLabel="Done today" size="lg" />
             </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -119,7 +134,7 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
       <Card>
         <CardHeader>
           <CardTitle>Standings</CardTitle>
-          <CardDescription>Ranked by days checked in.</CardDescription>
+          <CardDescription>{isGym ? "Ranked by days with a workout." : "Ranked by days checked in."}</CardDescription>
         </CardHeader>
         <CardContent className="px-0">
           <ol className="divide-y">
@@ -193,7 +208,7 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
                       return (
                         <td key={day}>
                           <span
-                            title={`${formatDay(day, { weekday: "short", month: "short", day: "numeric" })}: ${done ? "done" : future ? "upcoming" : "missed"}`}
+                            title={`${formatDay(day, { weekday: "short", month: "short", day: "numeric" })}: ${done ? "done" : future ? "upcoming" : isGym ? "no workout" : "missed"}`}
                             className={cn(
                               "block size-4 rounded-[4px]",
                               done ? "bg-primary" : future ? "border border-dashed border-foreground/25" : "bg-muted",

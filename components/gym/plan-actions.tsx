@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { EllipsisVertical, Gauge, Loader2, LogOut, Play, RotateCcw } from "lucide-react";
+import { CalendarDays, EllipsisVertical, Loader2, LogOut, Play, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { changeGymPlanLevel, leaveGymPlan, startGymPlan } from "@/app/actions/gym";
+import { changeGymPlan, leaveGymPlan, startGymPlan } from "@/app/actions/gym";
 import { FormDialogBody, FormDialogFooter, FormDialogHeader, formDialogContent } from "@/components/app/form-dialog";
-import { LevelCards } from "@/components/gym/gym-setup";
+import { PlanFields, usePlanForm, type PlanFormProps, type PlanFormValue } from "@/components/gym/plan-form";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,7 +17,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,31 +27,122 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { ActionResult } from "@/lib/validation";
 
+type PlanProps = PlanFormProps & { value: PlanFormValue };
+
 function useAction() {
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const run = (action: () => Promise<ActionResult>, onDone?: () => void) =>
     startTransition(async () => {
+      setError(null);
       const result = await action();
-      if (!result.ok) return void toast.error(result.error);
+      if (!result.ok) return setError(result.error);
       toast.success(result.message);
       onDone?.();
     });
-  return { pending, run };
+  return { pending, error, setError, run };
 }
 
-export function StartPlanButton({ planId, level, label }: { planId: string; level: number; label: string }) {
-  const { pending, run } = useAction();
+/** The suggested first plan, right on the page: pick days, start. */
+export function FirstPlanForm({ plan, others, value: initial }: PlanProps) {
+  const [value, setValue] = usePlanForm(initial);
+  const { pending, error, run } = useAction();
   return (
-    <Button size="lg" className="h-10 px-4" disabled={pending} onClick={() => run(() => startGymPlan(planId, level))}>
-      {pending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Play data-icon="inline-start" />}
-      {label}
-    </Button>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => startGymPlan(plan.id, value));
+      }}
+      className="space-y-6"
+    >
+      <PlanFields plan={plan} others={others} value={value} onChange={setValue} />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button type="submit" size="lg" className="h-11 w-full px-6 sm:w-auto" disabled={pending}>
+        {pending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Play data-icon="inline-start" />}
+        Start this plan
+      </Button>
+    </form>
   );
 }
 
-/** Change level, start again, leave. */
-export function PlanMenu({ planId, planName, level }: { planId: string; planName: string; level: number }) {
-  const [dialog, setDialog] = useState<"level" | "restart" | "leave" | null>(null);
+/** "Start" on a plan's page: asks for the days and the level first. */
+export function StartPlanDialog({ label = "Start this plan", again = false, ...props }: PlanProps & { label?: string; again?: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button size="lg" className="h-11 px-6" />}>
+        {again ? <RotateCcw data-icon="inline-start" /> : <Play data-icon="inline-start" />}
+        {label}
+      </DialogTrigger>
+      <DialogContent className={formDialogContent}>
+        <PlanDialogForm
+          {...props}
+          title={again ? `Do ${props.plan.name} again` : `Start ${props.plan.name}`}
+          description={again ? "Pick your days, and a higher level if it was easy." : "When do you want to train?"}
+          submitLabel={again ? "Start again" : "Start plan"}
+          action={startGymPlan}
+          onDone={() => {
+            setOpen(false);
+            router.push("/gym");
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PlanDialogForm({
+  plan,
+  others,
+  value: initial,
+  title,
+  description,
+  submitLabel,
+  action,
+  onDone,
+}: PlanProps & {
+  title: string;
+  description: string;
+  submitLabel: string;
+  action: (planId: string, value: PlanFormValue) => Promise<ActionResult>;
+  onDone: () => void;
+}) {
+  const [value, setValue] = usePlanForm(initial);
+  const { pending, error, setError, run } = useAction();
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => action(plan.id, value), onDone);
+      }}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <FormDialogHeader title={title} description={description} />
+      <FormDialogBody>
+        <PlanFields
+          plan={plan}
+          others={others}
+          value={value}
+          onChange={(next) => {
+            setError(null);
+            setValue(next);
+          }}
+        />
+      </FormDialogBody>
+      <FormDialogFooter error={error} pending={pending} submitLabel={submitLabel} />
+    </form>
+  );
+}
+
+/** Change days or level, start again, leave. */
+export function PlanMenu(props: PlanProps) {
+  const { plan, value } = props;
+  const [dialog, setDialog] = useState<"edit" | "restart" | "leave" | null>(null);
   const { pending, run } = useAction();
   const close = () => setDialog(null);
   const leaving = dialog === "leave";
@@ -58,13 +150,15 @@ export function PlanMenu({ planId, planName, level }: { planId: string; planName
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="icon-lg" className="size-10" aria-label="Plan options" />}>
+        <DropdownMenuTrigger
+          render={<Button variant="outline" size="icon-lg" className="size-10 shrink-0" aria-label={`Options for ${plan.name}`} />}
+        >
           <EllipsisVertical />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={() => setDialog("level")}>
-            <Gauge />
-            Change level
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuItem onClick={() => setDialog("edit")}>
+            <CalendarDays />
+            Change days or level
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setDialog("restart")}>
             <RotateCcw />
@@ -78,19 +172,26 @@ export function PlanMenu({ planId, planName, level }: { planId: string; planName
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={dialog === "level"} onOpenChange={(open) => !open && close()}>
+      <Dialog open={dialog === "edit"} onOpenChange={(open) => !open && close()}>
         <DialogContent className={formDialogContent}>
-          <LevelForm level={level} pending={pending} onSave={(next) => run(() => changeGymPlanLevel(planId, next), close)} />
+          <PlanDialogForm
+            {...props}
+            title={plan.name}
+            description="The workouts you've done stay done."
+            submitLabel="Save"
+            action={changeGymPlan}
+            onDone={close}
+          />
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={dialog === "restart" || leaving} onOpenChange={(open) => !open && close()}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{leaving ? `Leave ${planName}?` : `Start ${planName} again?`}</AlertDialogTitle>
+            <AlertDialogTitle>{leaving ? `Leave ${plan.name}?` : `Start ${plan.name} again?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {leaving ? "Your place in this plan is lost." : "You go back to day 1."} The workouts you finished still count in
-              your totals.
+              {leaving ? "Your place in this plan is lost." : "You go back to the first workout."} Your finished workouts and
+              personal bests stay.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -98,7 +199,7 @@ export function PlanMenu({ planId, planName, level }: { planId: string; planName
             <Button
               variant={leaving ? "destructive" : "default"}
               disabled={pending}
-              onClick={() => run(() => (leaving ? leaveGymPlan(planId) : startGymPlan(planId, level)), close)}
+              onClick={() => run(() => (leaving ? leaveGymPlan(plan.id) : startGymPlan(plan.id, value)), close)}
             >
               {pending && <Loader2 className="animate-spin" data-icon="inline-start" />}
               {leaving ? "Leave plan" : "Start again"}
@@ -107,24 +208,5 @@ export function PlanMenu({ planId, planName, level }: { planId: string; planName
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-function LevelForm({ level, pending, onSave }: { level: number; pending: boolean; onSave: (level: number) => void }) {
-  const [choice, setChoice] = useState(level);
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave(choice);
-      }}
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <FormDialogHeader title="Change level" description="You keep the days you've done. The rest of the plan changes to the new level." />
-      <FormDialogBody>
-        <LevelCards level={choice} onChange={setChoice} />
-      </FormDialogBody>
-      <FormDialogFooter error={null} pending={pending} submitLabel="Save" />
-    </form>
   );
 }

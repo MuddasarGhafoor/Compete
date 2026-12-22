@@ -7,15 +7,19 @@
  * - Re-runnable: it first deletes the Dev User (id "dev-user") and every user whose email ends
  *   in "@compete.test", with all their data. Real accounts are never touched.
  * - Switch between these users with dev login (account menu → "Switch test user").
+ * - `pnpm db:seed -- gym` only renews the home gym data of Sam and Maya and leaves the rest alone.
  * - They can also sign in normally with their email and the test password below.
  *
  * Test password for every seeded user: compete123
  */
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { PrismaClient } from "../lib/generated/prisma/client";
-import { addDays, dayIn, toDbDate, weekdayIndex, type DateStr } from "../lib/dates";
+import { addDays, dayIn, startOfWeek, toDbDate, weekdayIndex, type DateStr } from "../lib/dates";
+import type { LevelNumber } from "../lib/gym/exercises";
+import { getPlan, planWorkouts } from "../lib/gym/plans";
 
 const TEST_PASSWORD = "compete123";
 const TIMEZONE = process.env.SEED_TIMEZONE ?? "Asia/Karachi";
@@ -165,8 +169,87 @@ function timeOn(day: DateStr, today: DateStr): Date {
   return at;
 }
 
+/** Two friends who use the home gym: a plan each, three weeks of workouts, and a Workout habit. */
+async function seedGym(today: DateStr) {
+  const people = [
+    { userId: "seed-sam", figure: "boy", goal: "strong", plan: "full-body", level: 2, gear: ["chair", "wall", "dumbbells"], days: [0, 2, 4], weight: 78, skip: 5 },
+    { userId: "seed-maya", figure: "girl", goal: "fit", plan: "legs", level: 3, gear: ["chair", "wall"], days: [0, 1, 3, 5], weight: null, skip: 4 },
+  ] as const;
+  const from = addDays(startOfWeek(today), -21);
+
+  for (const person of people) {
+    const { userId, figure, goal, plan, gear } = person;
+    const level: LevelNumber = person.level;
+    const days: number[] = [...person.days];
+    const old = await prisma.gymProfile.findUnique({ where: { userId }, select: { habitId: true } });
+    await prisma.$transaction([
+      prisma.gymWorkout.deleteMany({ where: { userId } }),
+      prisma.gymPlan.deleteMany({ where: { userId } }),
+      prisma.gymWeek.deleteMany({ where: { userId } }),
+      prisma.bodyWeight.deleteMany({ where: { userId } }),
+      prisma.gymProfile.deleteMany({ where: { userId } }),
+      ...(old?.habitId ? [prisma.habit.delete({ where: { id: old.habitId } })] : []),
+    ]);
+
+    const startedAt = new Date(`${from}T06:00:00+05:00`);
+    const habit = await prisma.habit.create({
+      data: { userId, name: "Workout", icon: "dumbbell", days, sortOrder: 20, createdAt: startedAt },
+    });
+    await prisma.gymProfile.create({ data: { userId, figure, goal, level, gear: [...gear], habitId: habit.id } });
+    const row = await prisma.gymPlan.create({
+      data: { userId, plan, level, days, daysFrom: toDbDate(from), createdAt: startedAt },
+    });
+    for (let week = from; week <= today; week = addDays(week, 7)) {
+      await prisma.gymWeek.create({ data: { userId, week: toDbDate(week), planned: days.length } });
+      if (person.weight) {
+        const weight = person.weight - daysSince(from, week) * 0.05;
+        await prisma.bodyWeight.create({ data: { userId, date: toDbDate(week), weight } });
+      }
+    }
+
+    // Every few workouts one is missed; today stays open for testing.
+    const workouts = planWorkouts(getPlan(plan)!, { figure, level, gear: [...gear] }, days);
+    let chance = 0;
+    let next = 0;
+    for (let day = from; day < today; day = addDays(day, 1)) {
+      if (!days.includes(weekdayIndex(day)) || ++chance % person.skip === 0) continue;
+      const workout = workouts[next++];
+      const at = timeOn(day, today);
+      const date = toDbDate(day);
+      await prisma.gymWorkout.create({
+        data: {
+          id: randomUUID(),
+          userId,
+          gymPlanId: row.id,
+          plan,
+          level,
+          number: workout.number,
+          date,
+          seconds: workout.minutes * 60,
+          exercises: workout.items.length,
+          createdAt: at,
+          results: {
+            create: workout.items.map((item) => ({
+              userId,
+              date,
+              exercise: item.exercise.id,
+              sets: Array.from({ length: item.sets }, (_, set) => Math.max(1, item.amount - set)),
+              weight: item.exercise.gear === "dumbbells" ? 4 : null,
+            })),
+          },
+        },
+      });
+      await prisma.checkIn.create({ data: { habitId: habit.id, userId, date, createdAt: at, updatedAt: at } });
+    }
+    console.log(`  home gym: ${next} workouts for ${userId}`);
+  }
+}
+
+const daysSince = (from: DateStr, day: DateStr) => Math.round((toDbDate(day).getTime() - toDbDate(from).getTime()) / 86_400_000);
+
 async function main() {
   const today = dayIn(TIMEZONE);
+  if (process.argv.includes("gym")) return seedGym(today);
   const createdAt = new Date(Date.now() - (HISTORY_DAYS + 7) * 86_400_000);
   console.log(`Seeding test data (timezone ${TIMEZONE}, today ${today})…`);
 
@@ -347,6 +430,9 @@ async function main() {
     if (checkIns.length) await prisma.challengeCheckIn.createMany({ data: checkIns });
   }
   console.log(`  created ${challenges.length} challenges`);
+
+  // 6. Home gym
+  await seedGym(today);
 
   console.log(`Done. Sign in as any test user with dev login, or with their email and the password "${TEST_PASSWORD}".`);
 }

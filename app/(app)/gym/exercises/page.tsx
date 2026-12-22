@@ -1,37 +1,40 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
-import { PageHeader } from "@/components/app/page-header";
 import { PageSkeleton } from "@/components/app/require-session";
 import { ExerciseLibrary } from "@/components/gym/exercise-library";
+import { GymHeader } from "@/components/gym/gym-header";
 import { getViewer } from "@/lib/data/core";
-import { getGymSetup } from "@/lib/data/gym";
-import { exercises } from "@/lib/gym/exercises";
+import { getExerciseHistory, getMyGym } from "@/lib/data/gym";
+import { areas } from "@/lib/gym/exercises";
 
 export const metadata: Metadata = {
   title: "Exercises",
 };
 
-export default function ExercisesPage() {
+export default function ExercisesPage(props: PageProps<"/gym/exercises">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <ExercisesContent />
-    </Suspense>
+    <div className="space-y-6">
+      <GymHeader active="exercises" />
+      <Suspense fallback={<PageSkeleton />}>
+        <ExercisesContent searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
-async function ExercisesContent() {
+async function ExercisesContent({ searchParams }: Pick<PageProps<"/gym/exercises">, "searchParams">) {
   const viewer = await getViewer();
-  const setup = await getGymSetup(viewer);
+  const [{ part }, { setup }, history] = await Promise.all([searchParams, getMyGym(viewer), getExerciseHistory(viewer.id)]);
+  const area = areas.find((item) => item.id === part)?.id ?? null;
   return (
-    <div className="space-y-6">
-      <Link href="/gym" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" />
-        Gym
-      </Link>
-      <PageHeader title="Exercises" description={`All ${exercises.length} exercises. Open one to see how it's done.`} />
-      <ExerciseLibrary initialFigure={setup?.figure ?? "boy"} />
-    </div>
+    <ExerciseLibrary
+      key={area}
+      area={area}
+      figure={setup?.figure ?? "boy"}
+      level={setup?.level ?? null}
+      gear={setup?.gear ?? []}
+      units={setup?.units ?? "kg"}
+      history={history}
+    />
   );
 }

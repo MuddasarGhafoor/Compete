@@ -149,7 +149,7 @@ const crab: Pose = { h: [104, 130], l: -34, k: 20, a: [70, 150], f: [148, 150] }
 export const cardio: Exercise[] = [
   ex("march", "March in place", "cardio", 1, "none", "40s", "Whole body, warm-up",
     "Stand tall and lift one knee.|Swing the opposite arm forward.|Keep a steady rhythm.",
-    [stand(95, { a: [84, 78], b: [118, 60], f: [120, 116], t: 10, g: [95, 150], u: 0 }), stand(95, { a: [118, 60], b: [84, 78], g: [120, 116], u: 10 })], { sec: 1.6 }),
+    [stand(95, { a: [84, 78], b: [118, 60], f: [120, 116], t: 10, g: [95, 150], u: 0 }), stand(95, { a: [103, 78] }), stand(95, { a: [118, 60], b: [84, 78], g: [120, 116], u: 10 }), stand(95, { a: [103, 78] })], { sec: 1.8 }),
   ex("step-jack", "Step jack", "cardio", 1, "none", "30s", "Whole body, warm-up",
     "Stand with your arms down.|Step one foot out and lift your arms.|Come back and step to the other side.",
     [front(), front({ h: [92, 82], a: [66, -10], b: [118, -10], f: [58, 146] }), front(), front({ h: [108, 82], a: [82, -10], b: [134, -10], g: [142, 146] })], { front: true, tall: true, sec: 2.4 }),

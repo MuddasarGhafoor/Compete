@@ -2,19 +2,17 @@ import { joinWords } from "@/lib/format";
 import { areas, exercises, getExercise, type Area, type Exercise, type LevelNumber } from "./exercises";
 import { getLevel } from "./levels";
 import type { Figure } from "./rig";
+import { dayKinds, PLAN_WEEKS, type PlanId } from "./schedule";
 
 /*
- * Builds the 30-day plans. Nothing is stored: the same plan, level, figure and equipment always
- * give the same 30 days. The rules follow common training advice for healthy people:
+ * Builds the 4-week plans. Nothing is stored: the same plan, level, figure, equipment and weekdays
+ * always give the same workouts. The rules follow common training advice for healthy people:
  *   - the same muscles get at least one day of rest between hard days ("main" and "other" days)
- *   - beginners train 3 days a week, the hardest level 6
  *   - the amount grows about 10% a week
  *   - every workout starts with a warm-up and ends with stretches
  */
 
-export const PLAN_DAYS = 30;
-
-export type PlanId = "full-body" | "chest" | "arms" | "abs" | "back" | "legs" | "glutes" | "stretch";
+export type { PlanId } from "./schedule";
 type Mix = { main: Area[]; other: Area[] };
 
 export type Plan = {
@@ -130,20 +128,9 @@ export type WorkoutItem = {
   /** Seconds of rest after each set */
   rest: number;
 };
-export type Workout = { day: number; title: string; items: WorkoutItem[]; minutes: number };
+export type Workout = { /** 1 = the first of the plan */ number: number; week: number; title: string; items: WorkoutItem[]; minutes: number };
 /** What a plan is built from */
 export type PlanSetup = { figure: Figure; level: LevelNumber; gear: string[] };
-
-/** One week, repeated: M = the plan's own muscles, o = other muscles, . = rest */
-const weeks = ["M.o.M..", "M.o.Mo.", "Mo.Mo..", "Mo.MoM.", "MoM.Mo.", "MoMo.Mo"];
-
-function dayKind(plan: PlanId, level: LevelNumber, day: number): "main" | "other" | "rest" {
-  // The last workout is always the plan's own, after a day of rest.
-  if (day === PLAN_DAYS) return "main";
-  if (day === PLAN_DAYS - 1) return "rest";
-  if (plan === "stretch") return day % 7 === 0 ? "rest" : "main";
-  return { M: "main", o: "other", ".": "rest" }[weeks[level - 1][(day - 1) % 7]] as "main" | "other" | "rest";
-}
 
 /** Used when someone's level and equipment leave nothing for an area. */
 const related: Record<Area, Area> = {
@@ -179,11 +166,10 @@ function pool(area: Area, setup: PlanSetup, atLeast: number): Exercise[] {
 
 const roundTo = (value: number, step: number) => Math.max(step, Math.round(value / step) * step);
 
-/** The amount for someone's level and day: more when the exercise is easy for them, +10% a week. */
-function amountFor(exercise: Exercise, level: LevelNumber, day: number) {
+/** The amount for someone's level: more when the exercise is easy for them, +10% a week. */
+function amountFor(exercise: Exercise, level: LevelNumber, week: number) {
   const easier = Math.min(1.8, 1 + 0.2 * (level - exercise.level));
-  const week = 1 + 0.1 * Math.min(3, Math.floor((day - 1) / 7));
-  const amount = exercise.amount * easier * week;
+  const amount = exercise.amount * easier * (1 + 0.1 * (week - 1));
   return exercise.unit === "seconds" ? Math.min(90, roundTo(amount, 5)) : Math.min(40, Math.round(amount));
 }
 
@@ -204,8 +190,8 @@ export function setSeconds({ exercise, amount }: Pick<WorkoutItem, "exercise" | 
   return one * (exercise.eachSide ? 2 : 1);
 }
 
-/** All 30 days of a plan; `null` = rest day. */
-export function planDays(plan: Plan, setup: PlanSetup): (Workout | null)[] {
+/** Every workout of a plan, for someone who trains on these weekdays (0 = Monday). */
+export function planWorkouts(plan: Plan, setup: PlanSetup, days: number[]): Workout[] {
   const level = getLevel(setup.level);
   const mix = plan.mix[setup.figure];
   const pools = new Map<Area, Exercise[]>();
@@ -223,19 +209,19 @@ export function planDays(plan: Plan, setup: PlanSetup): (Workout | null)[] {
     }
   };
 
-  let trained = 0;
-  return Array.from({ length: PLAN_DAYS }, (_, index) => {
-    const day = index + 1;
-    const kind = dayKind(plan.id, setup.level, day);
-    if (kind === "rest") return null;
-    trained++;
+  const kinds = dayKinds(plan.id, days);
+  return Array.from({ length: PLAN_WEEKS * kinds.length }, (_, index) => {
+    const number = index + 1;
+    const week = Math.floor(index / kinds.length) + 1;
+    // Full body simply goes back and forth between its two halves.
+    const kind = plan.id === "full-body" ? (index % 2 ? "other" : "main") : kinds[index % kinds.length];
 
     const today = new Set<string>();
     const items: WorkoutItem[] = [];
     const add = (exercise: Exercise | undefined, part: WorkoutItem["part"], sets = 1, rest = 10, amount?: number) => {
       if (!exercise || today.has(exercise.id)) return;
       today.add(exercise.id);
-      items.push({ exercise, part, sets, rest, amount: amount ?? amountFor(exercise, setup.level, day) });
+      items.push({ exercise, part, sets, rest, amount: amount ?? amountFor(exercise, setup.level, week) });
     };
 
     if (plan.id === "stretch") {
@@ -248,7 +234,7 @@ export function planDays(plan: Plan, setup: PlanSetup): (Workout | null)[] {
       const warm = warmUps[half === "upper" ? "upper" : "lower"];
       const cool = coolDowns[half];
       for (const offset of [0, 1]) {
-        const move = getExercise(warm[(trained + offset) % warm.length])!;
+        const move = getExercise(warm[(number + offset) % warm.length])!;
         add(move, "warm-up", 1, 10, move.unit === "seconds" ? 30 : 12);
       }
       for (const area of slots) {
@@ -256,7 +242,7 @@ export function planDays(plan: Plan, setup: PlanSetup): (Workout | null)[] {
         if (exercise) add(exercise, "main", exercise.eachSide ? Math.min(3, level.sets) : level.sets, level.rest);
       }
       for (const offset of [0, 1]) {
-        const move = getExercise(cool[(trained + offset) % cool.length])!;
+        const move = getExercise(cool[(number + offset) % cool.length])!;
         add(move, "stretch", 1, 10, move.amount);
       }
     }
@@ -264,9 +250,13 @@ export function planDays(plan: Plan, setup: PlanSetup): (Workout | null)[] {
     const main = [...new Set(items.filter((item) => item.part === "main").map((item) => item.exercise.area))];
     const title = kind === "main" && plan.id !== "full-body" ? plan.name : sentence(main.slice(0, 3));
     const seconds = items.reduce((sum, item) => sum + item.sets * (setSeconds(item) + item.rest), 0);
-    return { day, title, items, minutes: Math.max(1, Math.round(seconds / 60)) };
+    return { number, week, title, items, minutes: Math.max(1, Math.round(seconds / 60)) };
   });
 }
+
+/** About how long a plan's workouts take, in minutes. */
+export const averageMinutes = (workouts: Workout[]) =>
+  Math.round(workouts.reduce((sum, workout) => sum + workout.minutes, 0) / Math.max(1, workouts.length));
 
 function sentence(ids: Area[]) {
   const text = joinWords(ids.map((id) => areas.find((area) => area.id === id)!.name.toLowerCase()));

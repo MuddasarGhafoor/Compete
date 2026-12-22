@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireUser, type CurrentUser } from "@/lib/session";
 import { addDays, dayIn, safeTimeZone, type DateStr } from "@/lib/dates";
-import type { CheckInLite, HabitLite } from "@/lib/stats";
+import type { CheckInLite, HabitLite, PastDays } from "@/lib/stats";
 
 /*
  * Performance notes: every page loads its data in ONE parallel wave of small queries.
@@ -33,6 +33,7 @@ export type HabitRow = {
   name: string;
   icon: string;
   days: number[];
+  pastDays: unknown;
   target: number;
   unit: string | null;
   isPrivate: boolean;
@@ -59,6 +60,7 @@ export const habitColumns = {
   name: true,
   icon: true,
   days: true,
+  pastDays: true,
   target: true,
   unit: true,
   isPrivate: true,
@@ -72,6 +74,7 @@ export function toHabitLite(row: HabitRow, tz: string): HabitLite {
     name: row.name,
     icon: row.icon,
     days: row.days,
+    pastDays: row.pastDays as PastDays | null,
     target: row.target,
     unit: row.unit,
     isPrivate: row.isPrivate,

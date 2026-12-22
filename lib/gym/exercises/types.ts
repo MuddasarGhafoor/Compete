@@ -29,6 +29,7 @@ type Extra = {
   sec?: number;
   front?: true;
   tall?: true;
+  flat?: true;
   props?: Prop[];
   sides?: true;
   only?: Figure;
@@ -65,6 +66,7 @@ export function ex(
       ...(extra.front && { view: "front" as const }),
       ...(extra.props && { props: extra.props }),
       ...(extra.tall && { tall: true }),
+      ...(extra.flat && { flatArms: true }),
     },
   };
 }

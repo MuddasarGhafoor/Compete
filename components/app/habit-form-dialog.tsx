@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createHabit, updateHabit, type HabitInput } from "@/app/actions/habits";
@@ -17,10 +18,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { WEEKDAY_SHORT } from "@/lib/dates";
+import { describeSchedule, WEEKDAY_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-export type EditableHabit = HabitInput & { id: string };
+export type EditableHabit = HabitInput & {
+  id: string;
+  /** The Workout habit: its days follow the gym plans */
+  fromGym?: boolean;
+};
 
 const EMPTY: HabitInput = {
   name: "",
@@ -105,50 +110,62 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
               </div>
             </FormSection>
 
-            <FormSection
-              label="Days"
-              hint="Only scheduled days count toward your score."
-              aside={
-                <div className="flex gap-1">
-                  {presets.map((preset) => (
-                    <Button
-                      key={preset.label}
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => update({ days: preset.days })}
-                      className={cn(sortedDays === preset.days.join() && "bg-muted text-foreground")}
-                    >
-                      {preset.label}
-                    </Button>
-                  ))}
-                </div>
-              }
-            >
-              <ToggleGroup
-                multiple
-                variant="outline"
-                spacing={1}
-                value={values.days.map(String)}
-                onValueChange={(next) => update({ days: next.map(Number) })}
-                className="grid w-full grid-cols-7"
-                aria-label="Days of the week"
+            {habit?.fromGym ? (
+              <FormSection label="Days">
+                <p className="text-sm text-muted-foreground">
+                  {describeSchedule(habit.days)}. These follow your gym plans; change them in{" "}
+                  <Link href="/gym/plans" className="font-medium text-foreground underline underline-offset-4">
+                    Plans
+                  </Link>
+                  .
+                </p>
+              </FormSection>
+            ) : (
+              <FormSection
+                label="Days"
+                hint="Only scheduled days count toward your score."
+                aside={
+                  <div className="flex gap-1">
+                    {presets.map((preset) => (
+                      <Button
+                        key={preset.label}
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => update({ days: preset.days })}
+                        className={cn(sortedDays === preset.days.join() && "bg-muted text-foreground")}
+                      >
+                        {preset.label}
+                      </Button>
+                    ))}
+                  </div>
+                }
               >
-                {WEEKDAY_SHORT.map((label, index) => (
-                  <ToggleGroupItem
-                    key={label}
-                    value={String(index)}
-                    className="h-10 w-full text-xs data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
-                  >
-                    {label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </FormSection>
+                <ToggleGroup
+                  multiple
+                  variant="outline"
+                  spacing={1}
+                  value={values.days.map(String)}
+                  onValueChange={(next) => update({ days: next.map(Number) })}
+                  className="grid w-full grid-cols-7"
+                  aria-label="Days of the week"
+                >
+                  {WEEKDAY_SHORT.map((label, index) => (
+                    <ToggleGroupItem
+                      key={label}
+                      value={String(index)}
+                      className="h-10 w-full text-xs data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
+                    >
+                      {label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </FormSection>
+            )}
 
             <FormSection label="Options">
               <div className="divide-y rounded-xl border">
-                <div className="space-y-4 p-4">
+                <div className={cn("space-y-4 p-4", habit?.fromGym && "hidden")}>
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <Label htmlFor="habit-number">Track a number</Label>

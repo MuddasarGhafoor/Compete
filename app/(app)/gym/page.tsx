@@ -1,26 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, Dumbbell, Flame, LibraryBig, Timer } from "lucide-react";
-import { PageHeader } from "@/components/app/page-header";
+import { CalendarCheck, Flame, PartyPopper, Play, Sofa, Timer } from "lucide-react";
 import { PageSkeleton } from "@/components/app/require-session";
 import { StatCard } from "@/components/app/stat-card";
-import { GymChart } from "@/components/charts/gym-chart";
 import { ExerciseFigure } from "@/components/gym/exercise-figure";
-import { GymSetupDialog, GymSetupForm } from "@/components/gym/gym-setup";
+import { GymHeader } from "@/components/gym/gym-header";
+import { GymWeekStrip } from "@/components/gym/gym-week-strip";
+import { GymWizard } from "@/components/gym/gym-wizard";
+import { FirstPlanForm, StartPlanDialog } from "@/components/gym/plan-actions";
 import { SafetyNote } from "@/components/gym/safety-note";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { getViewer } from "@/lib/data/core";
-import { getGym, type MyPlan } from "@/lib/data/gym";
-import { addDays, formatDay, startOfWeek, type DateStr } from "@/lib/dates";
+import { getGymWeeks, getMyGym, getWorkoutsSince, otherPlans, type GymSetup, type MyPlan } from "@/lib/data/gym";
+import { addDays, formatDay, startOfWeek } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { exercises, gearChoices, getExercise } from "@/lib/gym/exercises";
+import { getExercise } from "@/lib/gym/exercises";
+import { getGoal } from "@/lib/gym/goals";
 import { getLevel } from "@/lib/gym/levels";
-import { plansFor } from "@/lib/gym/plans";
-import { weekStreak, type GymWeek } from "@/lib/gym/progress";
-import type { Figure } from "@/lib/gym/rig";
+import { setupPictures } from "@/lib/gym/pictures";
+import { averageMinutes, getPlan, planWorkouts } from "@/lib/gym/plans";
+import { gymCalendar, weekStreak } from "@/lib/gym/progress";
+import { suggestDays } from "@/lib/gym/schedule";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Gym",
@@ -28,187 +31,213 @@ export const metadata: Metadata = {
 
 export default function GymPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
-      <GymContent />
-    </Suspense>
+    <div className="space-y-6">
+      <GymHeader active="today" />
+      <Suspense fallback={<PageSkeleton />}>
+        <GymToday />
+      </Suspense>
+    </div>
   );
 }
 
-const motionOf = (id: string) => getExercise(id)!.motion;
-const setupPictures = { motions: { boy: motionOf("biceps-curl"), girl: motionOf("biceps-curl") }, gearChoices };
-
-async function GymContent() {
+async function GymToday() {
   const viewer = await getViewer();
-  const { setup, plans: mine, weeks, recent } = await getGym(viewer);
+  const monday = startOfWeek(viewer.today);
+  const [{ setup, plans }, weeks, thisWeek] = await Promise.all([
+    getMyGym(viewer),
+    getGymWeeks(viewer.id),
+    getWorkoutsSince(viewer.id, monday),
+  ]);
 
   if (!setup) {
     return (
       <div className="space-y-8">
-        <PageHeader
-          title="Gym"
-          description={`30-day workout plans for your home, with ${exercises.length} exercises shown step by step. Three questions first.`}
-        />
-        <GymSetupForm {...setupPictures} />
+        <GymWizard pictures={setupPictures} />
         <SafetyNote />
       </div>
     );
   }
+  if (plans.length === 0) return <FirstPlan setup={setup} />;
 
-  const others = plansFor(setup.figure).filter((plan) => !mine.some((item) => item.plan.id === plan.id));
-  const workouts = weeks.reduce((sum, week) => sum + week.workouts, 0);
-  const minutes = Math.round(weeks.reduce((sum, week) => sum + week.seconds, 0) / 60);
-  const streak = weekStreak(weeks, viewer.today);
+  const due = plans.filter((item) => item.progress.dueToday);
+  const trained = thisWeek.filter((workout) => workout.date === viewer.today);
+  const finished = plans.filter((item) => !item.progress.next);
+  const upcoming = plans
+    .filter((item) => item.progress.next && !item.progress.dueToday)
+    .sort((a, b) => (a.progress.nextOn < b.progress.nextOn ? -1 : 1));
+  const calendar = gymCalendar(
+    monday,
+    addDays(monday, 6),
+    viewer.today,
+    plans.map((item) => ({ ...item, id: item.plan.id, name: item.plan.name, finished: !item.progress.next })),
+    thisWeek,
+  );
+  const minutes = Math.ceil(thisWeek.reduce((sum, workout) => sum + workout.seconds, 0) / 60);
+  const left = calendar.filter((day) => day.state === "planned").reduce((sum, day) => sum + day.planned.length, 0);
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Gym"
-        description={`30-day plans for your home. Your level: ${getLevel(setup.level).name}.`}
-        actions={
-          <>
-            <Button variant="outline" size="lg" className="h-10 px-4" nativeButton={false} render={<Link href="/gym/exercises" />}>
-              <LibraryBig data-icon="inline-start" />
-              Exercises
-            </Button>
-            <GymSetupDialog setup={setup} {...setupPictures} />
-          </>
-        }
-      />
+    <div className="space-y-6">
+      <GymWeekStrip days={calendar} today={viewer.today} />
 
-      {mine.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold">Your plans</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {mine.map((item) => (
-              <MyPlanCard key={item.id} item={item} figure={setup.figure} today={viewer.today} />
-            ))}
-          </div>
-        </section>
-      )}
+      {due.map((item) => (
+        <DueWorkout key={item.id} item={item} setup={setup} />
+      ))}
 
-      {workouts > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-base font-semibold">Your progress</h2>
-          <div className="grid grid-cols-3 gap-2 sm:gap-4">
-            <StatCard icon={Dumbbell} label="Workouts" value={workouts} hint="Finished so far" tone="primary" />
-            <StatCard icon={Timer} label="Minutes" value={minutes} hint="Time spent training" />
-            <StatCard icon={Flame} label="Week streak" value={streak} hint="Weeks in a row with a workout" tone="warm" />
-          </div>
-          <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <Card>
-              <CardHeader>
-                <CardTitle>Minutes per week</CardTitle>
-                <CardDescription>The last 8 weeks</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <GymChart data={lastWeeks(weeks, viewer.today)} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Last workouts</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="divide-y">
-                  {recent.map((item) => (
-                    <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Day {item.day} · {plural(item.exercises, "exercise")}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                        <p>{formatDay(item.date, { month: "short", day: "numeric" })}</p>
-                        <p>{Math.max(1, Math.round(item.seconds / 60))} min</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-      )}
-
-      {others.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-base font-semibold">{mine.length > 0 ? "More plans" : "Choose a plan"}</h2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {others.map((plan) => (
-              <Link
-                key={plan.id}
-                href={`/gym/${plan.id}`}
-                className="overflow-hidden rounded-xl border bg-card transition-shadow outline-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <div className="bg-secondary p-2">
-                  <ExerciseFigure motion={motionOf(plan.cover[setup.figure])} figure={setup.figure} className="h-28 sm:h-36" />
-                </div>
-                <div className="p-3 sm:p-4">
-                  <h3 className="font-medium">{plan.name}</h3>
-                  <p className="mt-0.5 text-xs text-pretty text-muted-foreground sm:text-sm">{plan.description}</p>
-                </div>
+      {due.length === 0 && (finished.length < plans.length || trained.length > 0) && (
+        <Card>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <span
+              className={cn(
+                "grid size-12 shrink-0 place-items-center rounded-xl",
+                trained.length > 0 ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground",
+              )}
+            >
+              {trained.length > 0 ? <CalendarCheck className="size-6" /> : <Sofa className="size-6" />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-semibold">{trained.length > 0 ? "Done for today" : "Rest day"}</h2>
+              <p className="text-pretty text-muted-foreground">
+                {trained.length > 0
+                  ? `${plural(trained.length, "workout")}, ${plural(Math.max(1, Math.round(trained.reduce((sum, item) => sum + item.seconds, 0) / 60)), "minute")}. `
+                  : "Muscles grow while you rest. "}
+                {upcoming[0] && <NextUp item={upcoming[0]} />}
+              </p>
+            </div>
+            {trained.length === 0 && upcoming[0] && (
+              <Link href={workoutHref(upcoming[0])} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-4")}>
+                Train anyway
               </Link>
-            ))}
-          </div>
-        </section>
+            )}
+          </CardContent>
+        </Card>
       )}
 
+      {finished.map((item) => (
+        <Card key={item.id}>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-warm/20 text-warm">
+              <PartyPopper className="size-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-semibold">You finished {item.plan.name}</h2>
+              <p className="text-muted-foreground">All {item.workouts.length} workouts done. Do it again a level higher, or pick another plan.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <StartPlanDialog
+                again
+                label="Do it again"
+                plan={{ id: item.plan.id, name: item.plan.name }}
+                others={otherPlans(plans, item.plan.id)}
+                value={{ level: Math.min(6, item.level + 1) as MyPlan["level"], days: item.days }}
+              />
+              <Link href="/gym/plans" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-5")}>
+                Other plans
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <StatCard
+          icon={CalendarCheck}
+          label="This week"
+          value={left > 0 ? `${thisWeek.length} of ${thisWeek.length + left}` : thisWeek.length}
+          hint={left > 0 ? "Workouts done" : thisWeek.length === 1 ? "Workout done, none left" : "Workouts done, none left"}
+          tone="primary"
+        />
+        <StatCard icon={Timer} label="Time" value={`${minutes} min`} hint="Trained this week" />
+        <StatCard icon={Flame} label="Streak" value={plural(weekStreak(weeks, viewer.today), "week")} hint="In a row with a workout" tone="warm" />
+      </div>
+    </div>
+  );
+}
+
+const workoutHref = (item: MyPlan) => `/gym/${item.plan.id}/${item.progress.next!.number}`;
+
+function NextUp({ item }: { item: MyPlan }) {
+  return (
+    <>
+      Next: <span className="text-foreground">{item.plan.name}</span> on{" "}
+      {formatDay(item.progress.nextOn, { weekday: "long" })}.
+    </>
+  );
+}
+
+/** The one thing to do today. */
+function DueWorkout({ item, setup }: { item: MyPlan; setup: GymSetup }) {
+  const next = item.progress.next!;
+  const first = next.items.find((entry) => entry.part === "main") ?? next.items[0];
+  return (
+    <Card className="gap-0 overflow-hidden py-0">
+      <div className="grid sm:grid-cols-[15rem_1fr]">
+        <div className="bg-secondary p-4">
+          <ExerciseFigure motion={first.exercise.motion} figure={setup.figure} className="h-40 sm:h-52" />
+        </div>
+        <div className="flex flex-col justify-center gap-4 p-5 sm:p-6">
+          <div>
+            <p className="text-sm text-muted-foreground">
+              {item.plan.name} · workout {next.number} of {item.workouts.length}
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight">{next.title}</h2>
+            <p className="mt-1 text-muted-foreground">
+              About {next.minutes} minutes · {plural(next.items.length, "exercise")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Link href={`${workoutHref(item)}?start=1`} className={cn(buttonVariants({ size: "lg" }), "h-12 px-8 text-base")}>
+              <Play data-icon="inline-start" />
+              Start workout
+            </Link>
+            <Link href={workoutHref(item)} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-5")}>
+              See the exercises
+            </Link>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** Right after the setup: one suggestion, ready to start. */
+function FirstPlan({ setup }: { setup: GymSetup }) {
+  const goal = getGoal(setup.goal);
+  const plan = getPlan(goal.plans[setup.figure][0])!;
+  const days = suggestDays(plan.id, getLevel(setup.level).perWeek, []);
+  const minutes = averageMinutes(planWorkouts(plan, setup, days));
+  return (
+    <div className="space-y-6">
+      <Card className="mx-auto w-full max-w-3xl gap-0 overflow-hidden py-0">
+        <div className="flex items-center gap-4 bg-secondary p-4 sm:gap-6 sm:p-6">
+          <div className="size-28 shrink-0 sm:size-36">
+            <ExerciseFigure motion={getExercise(plan.cover[setup.figure])!.motion} figure={setup.figure} />
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Our suggestion for you</p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight">{plan.name}</h2>
+            <p className="mt-1 text-pretty text-muted-foreground">
+              {plan.description} About {minutes} minutes a workout.
+            </p>
+          </div>
+        </div>
+        <div className="space-y-4 p-5 sm:p-6">
+          <FirstPlanForm
+            key={plan.id}
+            plan={{ id: plan.id, name: plan.name }}
+            others={[]}
+            value={{ level: setup.level, days }}
+          />
+          <p className="text-sm text-muted-foreground">
+            Want something else?{" "}
+            <Link href="/gym/plans" className="font-medium text-foreground underline underline-offset-4">
+              See all plans
+            </Link>
+            . You can do more than one at a time.
+          </p>
+        </div>
+      </Card>
       <SafetyNote />
     </div>
   );
 }
 
-function MyPlanCard({ item, figure, today }: { item: MyPlan; figure: Figure; today: DateStr }) {
-  const { plan, level, progress } = item;
-  const { next, nextOn, trainedToday, percent } = progress;
-  const resting = next && nextOn > today;
-  return (
-    <Card className="transition-shadow hover:shadow-md">
-      <CardContent className="flex items-center gap-4">
-        <div className="size-20 shrink-0 rounded-lg bg-secondary p-1.5 sm:size-24">
-          <ExerciseFigure motion={motionOf(plan.cover[figure])} figure={figure} />
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/gym/${plan.id}`} className="font-medium hover:underline">
-              {plan.name}
-            </Link>
-            <Badge variant="secondary">{getLevel(level).name}</Badge>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">
-              {!next
-                ? "All 30 days done"
-                : resting
-                  ? `${trainedToday ? "Done for today" : "Rest day"}. Day ${next.day} is on ${formatDay(nextOn, { weekday: "long" })}`
-                  : `Day ${next.day} · about ${next.minutes} min`}
-            </p>
-            <Button
-              size="sm"
-              variant={next && !resting ? "default" : "outline"}
-              nativeButton={false}
-              render={<Link href={next && !resting ? `/gym/${plan.id}/${next.day}` : `/gym/${plan.id}`} />}
-            >
-              {next && !resting ? "Go to workout" : "See plan"}
-              <ChevronRight data-icon="inline-end" />
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function lastWeeks(weeks: GymWeek[], today: DateStr) {
-  const thisWeek = startOfWeek(today);
-  return Array.from({ length: 8 }, (_, index) => {
-    const week = addDays(thisWeek, (index - 7) * 7);
-    const found = weeks.find((item) => item.week === week);
-    const label = formatDay(week, { month: "short", day: "numeric" });
-    return { label, full: `Week of ${label}`, minutes: Math.round((found?.seconds ?? 0) / 60), workouts: found?.workouts ?? 0 };
-  });
-}

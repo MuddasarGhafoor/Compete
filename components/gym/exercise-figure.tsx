@@ -10,6 +10,8 @@ type ExerciseFigureProps = {
   /** What the picture shows, for screen readers. Leave out when the name is next to it. */
   label?: string;
   paused?: boolean;
+  /** For lists: a still picture of the exercise's second position that moves under the mouse */
+  still?: boolean;
   /** For the other side of one-sided exercises */
   mirrored?: boolean;
   className?: string;
@@ -18,13 +20,15 @@ type ExerciseFigureProps = {
 const FRAME = 1000 / 30;
 
 /**
- * The moving figure of an exercise. Only moves while it's on screen; people who asked for less
+ * The moving figure of an exercise. Only moves while it's on screen (or under the mouse); people who asked for less
  * motion see the exercise's second position as a still picture.
  */
-export function ExerciseFigure({ motion, figure, label, paused = false, mirrored = false, className }: ExerciseFigureProps) {
+export function ExerciseFigure({ motion, figure, label, paused = false, still = false, mirrored = false, className }: ExerciseFigureProps) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const timeRef = useRef(0);
-  const start = useMemo(() => drawPose(motion, figure, motion.frames[0]), [motion, figure]);
+  // The second position says the most about an exercise.
+  const stillTime = motion.seconds / motion.frames.length;
+  const timeRef = useRef(still ? stillTime : 0);
+  const start = useMemo(() => drawPose(motion, figure, motion.frames[still ? 1 % motion.frames.length : 0]), [motion, figure, still]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -36,7 +40,7 @@ export function ExerciseFigure({ motion, figure, label, paused = false, mirrored
     };
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      draw(motion.seconds / motion.frames.length);
+      draw(stillTime);
       return;
     }
     draw(timeRef.current);
@@ -53,6 +57,26 @@ export function ExerciseFigure({ motion, figure, label, paused = false, mirrored
       }
       frame = requestAnimationFrame(step);
     };
+    if (still) {
+      const card = svg.closest("button, a") ?? svg;
+      const play = () => {
+        cancelAnimationFrame(frame);
+        last = 0;
+        frame = requestAnimationFrame(step);
+      };
+      const stop = () => {
+        cancelAnimationFrame(frame);
+        timeRef.current = stillTime;
+        draw(stillTime);
+      };
+      card.addEventListener("mouseenter", play);
+      card.addEventListener("mouseleave", stop);
+      return () => {
+        card.removeEventListener("mouseenter", play);
+        card.removeEventListener("mouseleave", stop);
+        cancelAnimationFrame(frame);
+      };
+    }
     const observer = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
       last = 0;
@@ -63,7 +87,7 @@ export function ExerciseFigure({ motion, figure, label, paused = false, mirrored
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [motion, figure, paused]);
+  }, [motion, figure, paused, still, stillTime]);
 
   return (
     <svg

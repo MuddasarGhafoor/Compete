@@ -10,15 +10,17 @@ export type Level = {
   rest: number;
   /** Main exercises per workout */
   exercises: number;
+  /** Suggested workouts a week */
+  perWeek: number;
 };
 
 export const levels: Level[] = [
-  { number: 1, name: "Starter", who: "You've never exercised, or it's been a long time", sets: 2, rest: 40, exercises: 4 },
-  { number: 2, name: "Easy", who: "You can do a few push-ups on your knees", sets: 2, rest: 40, exercises: 5 },
-  { number: 3, name: "Steady", who: "You can do 5 to 10 full push-ups", sets: 3, rest: 35, exercises: 5 },
-  { number: 4, name: "Strong", who: "You can do 15 or more push-ups", sets: 3, rest: 30, exercises: 6 },
-  { number: 5, name: "Hard", who: "You train several days a week", sets: 4, rest: 30, exercises: 6 },
-  { number: 6, name: "Beast", who: "You can do one-leg squats or clap push-ups", sets: 4, rest: 25, exercises: 7 },
+  { number: 1, name: "Starter", who: "You've never exercised, or it's been a long time", sets: 2, rest: 40, exercises: 4, perWeek: 3 },
+  { number: 2, name: "Easy", who: "You can do a few push-ups on your knees", sets: 2, rest: 40, exercises: 5, perWeek: 3 },
+  { number: 3, name: "Steady", who: "You can do 5 to 10 full push-ups", sets: 3, rest: 35, exercises: 5, perWeek: 4 },
+  { number: 4, name: "Strong", who: "You can do 15 or more push-ups", sets: 3, rest: 30, exercises: 6, perWeek: 4 },
+  { number: 5, name: "Hard", who: "You train several days a week", sets: 4, rest: 30, exercises: 6, perWeek: 5 },
+  { number: 6, name: "Beast", who: "You can do one-leg squats or clap push-ups", sets: 4, rest: 25, exercises: 7, perWeek: 6 },
 ];
 
 export const isLevel = (value: unknown): value is LevelNumber =>

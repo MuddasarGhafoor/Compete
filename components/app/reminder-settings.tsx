@@ -133,6 +133,13 @@ export function ReminderSettings({ user, choices, endpoints }: ReminderSettingsP
         </Select>
       </Choice>
       <Choice
+        title="Workouts"
+        description="Adds today's gym workout to the daily reminder."
+        checked={shown.workouts}
+        disabled={endpoints.length === 0 || !shown.daily}
+        onChange={(workouts) => save({ workouts })}
+      />
+      <Choice
         title="Challenge check-ins"
         description="Adds unfinished challenges to the daily reminder."
         checked={shown.challengeCheckIns}

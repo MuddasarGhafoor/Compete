@@ -4,6 +4,8 @@ import { addDays, daysBetween, dayRange, fromDbDate, type DateStr } from "@/lib/
 import type { Viewer } from "./core";
 import type { PersonRef } from "./social";
 
+/** "gym": a finished workout counts as that day's check-in, so nobody checks in by hand. */
+export type ChallengeKind = "check-in" | "gym";
 export type ChallengeStatus = "upcoming" | "active" | "finished";
 
 export type ChallengeParticipantView = {
@@ -20,6 +22,7 @@ export type ChallengeView = {
   title: string;
   description: string | null;
   icon: string;
+  kind: ChallengeKind;
   startDate: DateStr;
   endDate: DateStr;
   creatorId: string;
@@ -40,6 +43,7 @@ type ChallengeRow = {
   title: string;
   description: string | null;
   icon: string;
+  kind: ChallengeKind;
   startDate: Date;
   endDate: Date;
   creatorId: string;
@@ -57,7 +61,7 @@ async function loadChallenges(viewer: Viewer, onlyId?: string): Promise<Challeng
   const id = onlyId ?? null;
   const [challenges, participants, checkIns] = await Promise.all([
     prisma.$queryRaw<ChallengeRow[]>`
-      select c.id, c.title, c.description, c.icon, c."startDate", c."endDate", c."creatorId", u.name as "creatorName"
+      select c.id, c.title, c.description, c.icon, c.kind, c."startDate", c."endDate", c."creatorId", u.name as "creatorName"
       from challenge c join "user" u on u.id = c."creatorId"
       where c.id in (select "challengeId" from challenge_participant where "userId" = ${me})
         and (${id}::text is null or c.id = ${id})
@@ -71,7 +75,14 @@ async function loadChallenges(viewer: Viewer, onlyId?: string): Promise<Challeng
     prisma.$queryRaw<ChallengeCheckInRow[]>`
       select "challengeId", "userId", date from challenge_check_in
       where "challengeId" in (select "challengeId" from challenge_participant where "userId" = ${me})
-        and (${id}::text is null or "challengeId" = ${id})`,
+        and (${id}::text is null or "challengeId" = ${id})
+      union
+      select c.id, w."userId", w.date
+      from challenge c
+      join challenge_participant p on p."challengeId" = c.id and p.status = 'JOINED'
+      join gym_workout w on w."userId" = p."userId" and w.date between c."startDate" and c."endDate"
+      where c.kind = 'gym' and c.id in (select "challengeId" from challenge_participant where "userId" = ${me})
+        and (${id}::text is null or c.id = ${id})`,
   ]);
 
   return challenges.map((row) =>
@@ -124,6 +135,7 @@ function toView(
     title: row.title,
     description: row.description,
     icon: row.icon,
+    kind: row.kind,
     startDate,
     endDate,
     creatorId: row.creatorId,
@@ -150,11 +162,11 @@ export async function getChallenge(viewer: Viewer, id: string): Promise<Challeng
   return challenge ?? null;
 }
 
-/** Finished challenges where the viewer checked in on at least 80% of the days. */
+/** Finished challenges where the viewer checked in on at least 80% of the days (3 a week for the gym). */
 export function countFinishedChallenges(challenges: ChallengeView[]): number {
   return challenges.filter((challenge) => {
     if (challenge.status !== "finished" || challenge.myStatus !== "JOINED") return false;
     const mine = challenge.participants.find((participant) => participant.isYou);
-    return (mine?.done ?? 0) >= Math.ceil(challenge.totalDays * 0.8);
+    return (mine?.done ?? 0) >= Math.ceil(challenge.totalDays * (challenge.kind === "gym" ? 3 / 7 : 0.8));
   }).length;
 }

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { getViewer, loadUserActivity } from "@/lib/data/core";
 import { addDays, describeSchedule, formatDay } from "@/lib/dates";
 import { formatPercent, plural } from "@/lib/format";
+import { prisma } from "@/lib/prisma";
 import { habitSummary, indexCheckIns, type HabitSummary } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +30,10 @@ export default function HabitsPage() {
 async function HabitsContent() {
   const viewer = await getViewer();
   const from = addDays(viewer.today, -60);
-  const activity = await loadUserActivity(viewer.id, viewer.tz, from);
+  const [activity, gym] = await Promise.all([
+    loadUserActivity(viewer.id, viewer.tz, from),
+    prisma.gymProfile.findUnique({ where: { userId: viewer.id }, select: { habitId: true } }),
+  ]);
   const index = indexCheckIns(activity.checkIns);
   const summaries = activity.habits.map((habit) => habitSummary(habit, index, from, viewer.today));
   const active = summaries.filter((summary) => !summary.habit.archivedDay);
@@ -75,6 +79,7 @@ async function HabitsContent() {
               <HabitRow
                 key={summary.habit.id}
                 summary={summary}
+                fromGym={summary.habit.id === gym?.habitId}
                 today={viewer.today}
                 isFirst={position === 0}
                 isLast={position === active.length - 1}
@@ -92,7 +97,13 @@ async function HabitsContent() {
           </p>
           <ul className="divide-y rounded-xl border bg-card">
             {archived.map((summary) => (
-              <HabitRow key={summary.habit.id} summary={summary} today={viewer.today} archived />
+              <HabitRow
+                key={summary.habit.id}
+                summary={summary}
+                fromGym={summary.habit.id === gym?.habitId}
+                today={viewer.today}
+                archived
+              />
             ))}
           </ul>
         </section>
@@ -103,12 +114,15 @@ async function HabitsContent() {
 
 function HabitRow({
   summary,
+  fromGym,
   today,
   archived = false,
   isFirst = false,
   isLast = false,
 }: {
   summary: HabitSummary;
+  /** The Workout habit, which follows the gym plans */
+  fromGym: boolean;
   today: string;
   archived?: boolean;
   isFirst?: boolean;
@@ -129,7 +143,7 @@ function HabitRow({
         <p className="mt-0.5 truncate text-sm text-muted-foreground">
           {archived && habit.archivedDay
             ? `Archived ${formatDay(habit.archivedDay, { month: "short", day: "numeric" })}`
-            : [describeSchedule(habit.days), goal].filter(Boolean).join(" · ")}
+            : [describeSchedule(habit.days), goal, fromGym && "from your gym plans"].filter(Boolean).join(" · ")}
         </p>
       </div>
 
@@ -174,6 +188,7 @@ function HabitRow({
           target: habit.target,
           unit: habit.unit ?? "",
           isPrivate: habit.isPrivate,
+          fromGym,
         }}
         archived={archived}
         isFirst={isFirst}

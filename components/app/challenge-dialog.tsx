@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import type { ChallengeKind } from "@/lib/data/challenges";
 import { addDays, formatDay, weekdayIndex } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,7 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [icon, setIcon] = useState("target");
+  const [kind, setKind] = useState<ChallengeKind>("check-in");
   const [startDate, setStartDate] = useState(today);
   const [durationDays, setDurationDays] = useState(14);
   const [inviteeIds, setInviteeIds] = useState<string[]>([]);
@@ -82,6 +84,7 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
     setTitle("");
     setDescription("");
     setIcon("target");
+    setKind("check-in");
     setStartDate(today);
     setDurationDays(14);
     setInviteeIds([]);
@@ -92,7 +95,7 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createChallenge({ title, description, icon, startDate, durationDays, inviteeIds });
+      const result = await createChallenge({ title, description, icon, kind, startDate, durationDays, inviteeIds });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -103,6 +106,12 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
     });
   }
 
+  const pickKind = (next: ChallengeKind) => {
+    setKind(next);
+    // Follows the choice until they pick an icon themselves.
+    if (icon === "target" || icon === "dumbbell") setIcon(next === "gym" ? "dumbbell" : "target");
+  };
+  const isGym = kind === "gym";
   const endDate = addDays(startDate, durationDays - 1);
   const shortDate = (day: string) => formatDay(day, { weekday: "short", month: "short", day: "numeric" });
 
@@ -123,6 +132,20 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <FormDialogBody>
+            <FormSection
+              label="What counts"
+              hint={isGym ? "Every day with a finished workout counts by itself. Everyone in it sees which days you trained." : undefined}
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <Chip selected={!isGym} onClick={() => pickKind("check-in")} hint="Anything, checked in by hand">
+                  A daily check-in
+                </Chip>
+                <Chip selected={isGym} onClick={() => pickKind("gym")} hint="Counted from the Gym">
+                  Home workouts
+                </Chip>
+              </div>
+            </FormSection>
+
             <FormSection label="Title and icon" htmlFor="challenge-title">
               <div className="flex gap-2">
                 <IconPicker value={icon} onChange={setIcon} />
@@ -130,7 +153,7 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
                   id="challenge-title"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
-                  placeholder="No sugar for two weeks"
+                  placeholder={isGym ? "Most workouts this month" : "No sugar for two weeks"}
                   maxLength={60}
                   required
                   autoFocus
@@ -139,12 +162,12 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
               </div>
             </FormSection>
 
-            <FormSection label="Rules" hint="Optional. What counts as a day done?" htmlFor="challenge-description">
+            <FormSection label="Rules" hint={isGym ? "Optional. Anything your friends should know?" : "Optional. What counts as a day done?"} htmlFor="challenge-description">
               <Textarea
                 id="challenge-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="No sweets, soda or desserts. Fruit is fine."
+                placeholder={isGym ? "Loser cooks dinner." : "No sweets, soda or desserts. Fruit is fine."}
                 maxLength={200}
                 rows={3}
                 className="resize-none"

@@ -63,7 +63,7 @@ export async function getSocial(viewer: Viewer, from: DateStr) {
       where ${me} in (f."requesterId", f."addresseeId")
       order by f."createdAt" desc`,
     prisma.$queryRaw<FriendHabitRow[]>`
-      select id, "userId", name, icon, days, target, unit, "isPrivate", "createdAt", "archivedAt"
+      select id, "userId", name, icon, days, "pastDays", target, unit, "isPrivate", "createdAt", "archivedAt"
       from habit
       where "userId" in (
         select case when "requesterId" = ${me} then "addresseeId" else "requesterId" end
@@ -237,7 +237,7 @@ export async function getProfile(viewer: Viewer, username: string, from: DateStr
           limit 1) as "friendshipId"
       from "user" u where u.username = ${username}`,
     prisma.$queryRaw<HabitRow[]>`
-      select id, name, icon, days, target, unit, "isPrivate", "createdAt", "archivedAt"
+      select id, name, icon, days, "pastDays", target, unit, "isPrivate", "createdAt", "archivedAt"
       from habit where "userId" = (select id from "user" where username = ${username})
       order by "sortOrder", "createdAt"`,
     prisma.$queryRaw<PackedCheckIns[]>`

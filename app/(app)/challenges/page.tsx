@@ -6,6 +6,7 @@ import { InviteButtons } from "@/components/app/challenge-actions";
 import { ChallengeCheckButton } from "@/components/app/challenge-check-button";
 import { ChallengeDialog } from "@/components/app/challenge-dialog";
 import { EmptyState } from "@/components/app/empty-state";
+import { GymChallengeStatus } from "@/components/app/gym-challenge-status";
 import { PageHeader } from "@/components/app/page-header";
 import { PersonAvatar } from "@/components/app/person-avatar";
 import { PageSkeleton } from "@/components/app/require-session";
@@ -178,9 +179,12 @@ function ChallengeCard({ challenge, today }: { challenge: ChallengeView; today: 
             </div>
             <span className="text-xs text-muted-foreground">{plural(joinedCount, "person", "people")}</span>
           </div>
-          {challenge.status === "active" && (
-            <ChallengeCheckButton challengeId={challenge.id} day={today} done={challenge.doneToday} label="Check in today" />
-          )}
+          {challenge.status === "active" &&
+            (challenge.kind === "gym" ? (
+              <GymChallengeStatus done={challenge.doneToday} />
+            ) : (
+              <ChallengeCheckButton challengeId={challenge.id} day={today} done={challenge.doneToday} label="Check in today" />
+            ))}
         </div>
       </CardContent>
     </Card>

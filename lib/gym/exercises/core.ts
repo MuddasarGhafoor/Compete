@@ -4,7 +4,7 @@ import { allFours, but, ex, front, onBack, pike, plank, pushUp, stand, type Exer
 const legsUp: Pose = { h: [110, 144], l: -90, a: [114, 149], f: [114, 73], t: -175 };
 const flat: Pose = { h: [104, 145], l: -90, a: [108, 149], f: [175, 147], t: -85 };
 const tableTop: Pose = { h: [110, 144], l: -90, a: [66, 96], f: [147, 110], t: -60 };
-const side: Pose = { h: [96, 116], l: 73, a: [134, 42], b: [178, 151], f: [26, 137], g: [26, 146] };
+const side: Pose = { h: [96, 122], l: 76, a: [138, 48], b: [168, 152], f: [27, 139], g: [27, 149], o: 1 };
 const boat: Pose = { h: [92, 144], l: -28, k: 10, a: [116, 112], f: [142, 96], t: -60 };
 
 export const abs: Exercise[] = [
@@ -58,16 +58,16 @@ export const abs: Exercise[] = [
     [boat, but(boat, { f: [142, 98], l: -29 })], { sec: 4 }),
   ex("mountain-climber", "Mountain climbers", "abs", 3, "none", "30s", "Core, shoulders, legs",
     "Hold the top of a push-up.|Pull one knee to your chest.|Switch legs quickly.",
-    [but(pushUp, { f: [84, 143], t: 60, g: [22, 139], u: 70 }), but(pushUp, { f: [22, 139], g: [84, 143], u: 60 })], { sec: 1.1 }),
+    [but(pushUp, { f: [90, 133], t: 80, g: [22, 139], u: 70 }), but(pushUp, { f: [22, 139], g: [90, 133], u: 80 })], { sec: 1.1 }),
   ex("plank-leg-lift", "Plank leg lift", "abs", 3, "none", "14", "Core, glutes",
     "Hold a plank on your forearms.|Lift one leg without turning your hips.|Switch legs each time.",
     [plank, but(plank, { f: [22, 116], g: [22, 143] }), plank, but(plank, { g: [22, 116] })], { sec: 4 }),
   ex("side-plank", "Side plank", "abs", 3, "none", "20s", "Waist, core",
     "Lie on your side and rest on one forearm.|Lift your hips so your body makes a straight line.|Hold, then switch sides.",
-    [side, but(side, { h: [96, 117.5] })], { sec: 4, front: true, sides: true }),
+    [side, but(side, { h: [96, 123.5] })], { sec: 4, front: true, sides: true }),
   ex("side-plank-dip", "Side plank dip", "abs", 4, "none", "10", "Waist, core",
     "Hold a side plank.|Lower your hips toward the floor.|Lift them back up, then switch sides.",
-    [side, but(side, { h: [97, 127], l: 77 })], { front: true, sides: true }),
+    [side, but(side, { h: [99, 134], l: 66 })], { front: true, sides: true }),
   ex("plank-reach", "Plank reach", "abs", 4, "none", "12", "Core, shoulders",
     "Hold the top of a push-up.|Stretch one arm straight ahead.|Put it down and switch arms.",
     [but(pushUp, { b: [136, 151] }), but(pushUp, { a: [183, 92], b: [136, 151] }), but(pushUp, { b: [136, 151] }), but(pushUp, { b: [183, 92] })], { sec: 4 }),

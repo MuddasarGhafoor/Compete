@@ -10,11 +10,16 @@
  */
 import { addDays, dayRange, startOfWeek, weekdayIndex, type DateStr } from "./dates";
 
+/** What someone's schedule was before a change */
+export type PastDays = { until: DateStr; days: number[] }[];
+
 export type HabitLite = {
   id: string;
   name: string;
   icon: string;
   days: number[];
+  /** Earlier schedules, oldest first: `days` before the day `until` (see Habit.pastDays) */
+  pastDays?: PastDays | null;
   target: number;
   unit: string | null;
   isPrivate: boolean;
@@ -33,10 +38,11 @@ export type DayStat = {
 };
 
 export function isScheduledOn(habit: HabitLite, day: DateStr): boolean {
+  const days = habit.pastDays?.find((past) => day < past.until)?.days ?? habit.days;
   return (
     day >= habit.createdDay &&
     (!habit.archivedDay || day < habit.archivedDay) &&
-    habit.days.includes(weekdayIndex(day))
+    days.includes(weekdayIndex(day))
   );
 }
 

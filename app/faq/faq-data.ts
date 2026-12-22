@@ -80,18 +80,33 @@ export const faqGroups: FaqGroup[] = [
   {
     id: "home-gym",
     title: "Home gym",
-    description: "30-day workout plans you can follow at home.",
+    description: "Workout plans you can follow at home, on the days you pick.",
     icon: Dumbbell,
     items: [
       {
         id: "gym-equipment",
         q: "Do I need equipment for the workouts?",
-        a: "No. Every plan works with nothing but the floor. If you have a chair, a wall, dumbbells or resistance bands, mark them in your gym setup and your plans will use them too.",
+        a: "No. Every plan works with nothing but the floor. If you have a chair, a wall, dumbbells or resistance bands, mark them in Gym settings and your plans will use them too.",
       },
       {
         id: "gym-level",
         q: "Which level should I pick?",
-        a: "There are six, from Starter (you've never exercised) to Beast (one-leg squats). Each one says who it's for, and a short check of three questions can suggest one. You can change the level in the middle of a plan and keep the days you've done.",
+        a: "There are six, from Starter (you've never exercised) to Beast (one-leg squats). Each one says who it's for, and a short check of three questions can suggest one. You can change the level in the middle of a plan and keep the workouts you've done.",
+      },
+      {
+        id: "gym-many-plans",
+        q: "Can I do more than one plan?",
+        a: "Yes, up to four at the same time. You pick the weekdays for each one, and Compete tells you when two of them work the same muscles on days that touch.",
+      },
+      {
+        id: "gym-habit",
+        q: "Do workouts count in my daily score?",
+        a: "Yes. Starting a plan adds a habit called Workout on your plan's days, and finishing the workout ticks it off. You can turn this off in Gym settings.",
+      },
+      {
+        id: "gym-numbers",
+        q: "How does it know how many I did?",
+        a: "It suggests a number, and you change it if you did more or fewer. Compete keeps your best set of every exercise, and your dumbbell weights, so you can see yourself get stronger.",
       },
       {
         id: "gym-boys-girls",
@@ -101,7 +116,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "gym-missed",
         q: "What if I miss a workout?",
-        a: "Nothing is lost. The plan waits, and you carry on with the next day when you're ready.",
+        a: "Nothing is lost. The plan waits, and you carry on with the next workout when you're ready. On the gym leaderboard and in your score, a missed day does count.",
       },
       {
         id: "gym-safe",
@@ -111,7 +126,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "gym-privacy",
         q: "Can friends see my workouts?",
-        a: "No. Your gym plans and workouts are only visible to you.",
+        a: "They see that you trained, with which plan and for how long, and your place on the gym leaderboard. You can turn that off in Gym settings. Your results and body weight are never shown to anyone. If you join a gym challenge, everyone in it sees which days you trained.",
       },
     ],
   },

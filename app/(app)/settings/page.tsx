@@ -63,6 +63,7 @@ async function SettingsContent() {
               choices={{
                 daily: reminders?.daily ?? true,
                 dailyMinutes: reminders?.dailyMinutes ?? 1200,
+                workouts: reminders?.workouts ?? true,
                 challengeCheckIns: reminders?.challengeCheckIns ?? true,
                 friendRequests: reminders?.friendRequests ?? true,
                 challengeInvites: reminders?.challengeInvites ?? true,

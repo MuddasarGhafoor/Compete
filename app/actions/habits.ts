@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { saveGymSetup } from "@/app/actions/gym";
 import { isHabitIconName } from "@/components/habit-icon";
 import { getViewer } from "@/lib/data/core";
 import { prisma } from "@/lib/prisma";
@@ -33,7 +34,7 @@ function cleanInput(input: HabitInput): { data: Omit<HabitInput, "unit"> & { uni
 }
 
 async function ownHabit(habitId: string, userId: string) {
-  return prisma.habit.findFirst({ where: { id: habitId, userId }, select: { id: true, archivedAt: true } });
+  return prisma.habit.findFirst({ where: { id: habitId, userId }, select: { id: true, gymProfile: { select: { userId: true } } } });
 }
 
 export async function createHabit(input: HabitInput): Promise<ActionResult> {
@@ -51,19 +52,30 @@ export async function createHabit(input: HabitInput): Promise<ActionResult> {
 
 export async function updateHabit(habitId: string, input: HabitInput): Promise<ActionResult> {
   const viewer = await getViewer();
-  if (!(await ownHabit(habitId, viewer.id))) return fail("That habit doesn't exist.");
+  const habit = await ownHabit(habitId, viewer.id);
+  if (!habit) return fail("That habit doesn't exist.");
   const cleaned = cleanInput(input);
   if ("error" in cleaned) return fail(cleaned.error);
 
-  await prisma.habit.update({ where: { id: habitId }, data: cleaned.data });
+  // The Workout habit gets its days from the gym plans.
+  const { name, icon, isPrivate } = cleaned.data;
+  await prisma.habit.update({ where: { id: habitId }, data: habit.gymProfile ? { name, icon, isPrivate } : cleaned.data });
   refresh();
   return ok("Habit saved");
 }
 
 export async function setHabitArchived(habitId: string, archived: boolean): Promise<ActionResult> {
   const viewer = await getViewer();
-  if (!(await ownHabit(habitId, viewer.id))) return fail("That habit doesn't exist.");
+  const habit = await ownHabit(habitId, viewer.id);
+  if (!habit) return fail("That habit doesn't exist.");
 
+  if (habit.gymProfile) {
+    // The same as the switch in Gym settings.
+    const result = await saveGymSetup({ trackHabit: !archived });
+    if (!result.ok) return result;
+    const back = await prisma.habit.count({ where: { id: habitId, archivedAt: null } });
+    return ok(archived ? "Habit archived" : back ? "Habit restored" : "It comes back when you start a gym plan");
+  }
   await prisma.habit.update({ where: { id: habitId }, data: { archivedAt: archived ? new Date() : null } });
   refresh();
   return ok(archived ? "Habit archived" : "Habit restored");
@@ -73,8 +85,12 @@ export async function deleteHabit(habitId: string): Promise<ActionResult> {
   const viewer = await getViewer();
   if (!(await ownHabit(habitId, viewer.id))) return fail("That habit doesn't exist.");
 
-  // Check-ins are removed with it (onDelete: Cascade).
-  await prisma.habit.delete({ where: { id: habitId } });
+  // Check-ins are removed with it (onDelete: Cascade). Deleting the gym's Workout habit also means
+  // "don't count workouts on Today", so it isn't made again.
+  await prisma.$transaction([
+    prisma.gymProfile.updateMany({ where: { habitId }, data: { trackHabit: false } }),
+    prisma.habit.delete({ where: { id: habitId } }),
+  ]);
   refresh();
   return ok("Habit deleted");
 }

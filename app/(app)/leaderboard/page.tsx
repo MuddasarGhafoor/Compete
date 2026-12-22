@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowDown, ArrowUp, Crown, Flame, Minus, Timer, Users } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
+import { GymStandings } from "@/components/app/gym-standings";
 import { PageHeader } from "@/components/app/page-header";
 import { PersonAvatar } from "@/components/app/person-avatar";
 import { PageSkeleton } from "@/components/app/require-session";
@@ -11,6 +12,7 @@ import { ComparisonChart } from "@/components/charts/comparison-chart";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getViewer, loadUserActivity } from "@/lib/data/core";
+import { getGymStandings } from "@/lib/data/gym-social";
 import { buildStandings, friendsFrom, getSocial } from "@/lib/data/social";
 import { addDays, formatDay, startOfWeek, weekdayIndex } from "@/lib/dates";
 import { formatPercent, plural } from "@/lib/format";
@@ -30,10 +32,51 @@ export default function LeaderboardPage(props: PageProps<"/leaderboard">) {
 
 async function LeaderboardContent({ searchParams }: { searchParams: PageProps<"/leaderboard">["searchParams"] }) {
   const viewer = await getViewer();
-  const { week } = await searchParams;
+  const { week, type } = await searchParams;
+  const isGym = type === "gym";
   const isLastWeek = week === "last";
   const thisWeek = startOfWeek(viewer.today);
   const weekStart = isLastWeek ? addDays(thisWeek, -7) : thisWeek;
+  const range = `${formatDay(weekStart, { month: "short", day: "numeric" })} – ${formatDay(addDays(weekStart, 6), {
+    month: "short",
+    day: "numeric",
+  })}`;
+  const href = (gym: boolean, last: boolean) => {
+    const query = [gym && "type=gym", last && "week=last"].filter(Boolean).join("&");
+    return query ? `/leaderboard?${query}` : "/leaderboard";
+  };
+  const header = (
+    <div className="space-y-5">
+      <PageHeader
+        title="Leaderboard"
+        description={`Ranked by ${isGym ? "planned workouts done" : "weekly score"} · ${range}`}
+        actions={
+          <SegmentedLinks
+            items={[
+              { href: href(isGym, false), label: "This week", active: !isLastWeek },
+              { href: href(isGym, true), label: "Last week", active: isLastWeek },
+            ]}
+          />
+        }
+      />
+      <SegmentedLinks
+        items={[
+          { href: href(false, isLastWeek), label: "Habits", active: !isGym },
+          { href: href(true, isLastWeek), label: "Gym", active: isGym },
+        ]}
+      />
+    </div>
+  );
+
+  if (isGym) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <GymStandings standings={await getGymStandings(viewer, weekStart)} isLastWeek={isLastWeek} />
+      </div>
+    );
+  }
+
   // Both weeks plus enough history for streaks, loaded in one parallel wave.
   const from = addDays(viewer.today, -60);
   const socialFrom = friendsFrom(viewer.today);
@@ -41,25 +84,6 @@ async function LeaderboardContent({ searchParams }: { searchParams: PageProps<"/
   const standings = buildStandings(viewer, activity, from, social.friends, socialFrom, weekStart);
 
   const daysLeft = 7 - weekdayIndex(viewer.today);
-  const range = `${formatDay(weekStart, { month: "short", day: "numeric" })} – ${formatDay(addDays(weekStart, 6), {
-    month: "short",
-    day: "numeric",
-  })}`;
-
-  const header = (
-    <PageHeader
-      title="Leaderboard"
-      description={`Ranked by weekly score · ${range}`}
-      actions={
-        <SegmentedLinks
-          items={[
-            { href: "/leaderboard", label: "This week", active: !isLastWeek },
-            { href: "/leaderboard?week=last", label: "Last week", active: isLastWeek },
-          ]}
-        />
-      }
-    />
-  );
 
   if (standings.length < 2) {
     return (
