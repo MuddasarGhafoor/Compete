@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { CircleAlert, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useActionState, useEffect, useRef } from "react";
+import { CircleAlert, Loader2 } from "lucide-react";
 import { signIn, signUp, type AuthFormState } from "@/app/actions/auth";
+import { PasswordInput } from "@/components/password-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,6 @@ const copy = {
 export function AuthForm({ mode }: AuthFormProps) {
   const text = copy[mode];
   const isSignUp = mode === "sign-up";
-  const [showPassword, setShowPassword] = useState(false);
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     isSignUp ? signUp : signIn,
     {},
@@ -70,6 +70,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 placeholder="Your name"
                 required
                 minLength={2}
+                maxLength={50}
                 defaultValue={state.fields?.name}
                 className="h-10"
               />
@@ -113,29 +114,22 @@ export function AuthForm({ mode }: AuthFormProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <div className="relative">
-            <Input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete={isSignUp ? "new-password" : "current-password"}
-              placeholder={isSignUp ? "At least 8 characters" : "Your password"}
-              required
-              minLength={8}
-              className="h-10 pr-10"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
-            >
-              {showPassword ? <EyeOff /> : <Eye />}
-            </Button>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="password">Password</Label>
+            {!isSignUp && (
+              <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+                Forgot password?
+              </Link>
+            )}
           </div>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete={isSignUp ? "new-password" : "current-password"}
+            placeholder={isSignUp ? "At least 8 characters" : "Your password"}
+            required
+            minLength={8}
+          />
         </div>
 
         {state.error && (

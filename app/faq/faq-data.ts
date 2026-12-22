@@ -33,6 +33,11 @@ export const faqGroups: FaqGroup[] = [
         a: "Three to five is a good start. Your score is a percentage, so a short list you actually finish beats a long one you don't.",
       },
       {
+        id: "forgot-password",
+        q: "What if I forget my password?",
+        a: "Choose \"Forgot password?\" on the sign-in page and enter your email. We'll send you a link to set a new one. It works once, for an hour.",
+      },
+      {
         id: "solo",
         q: "Do I need friends to use it?",
         a: "No. On your own you still get your daily list, scores and streaks. Friends add the weekly leaderboard.",

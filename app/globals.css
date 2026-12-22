@@ -155,7 +155,6 @@
   html {
     @apply font-sans;
     color-scheme: light;
-    scroll-behavior: smooth;
   }
   body {
     @apply bg-background text-foreground;

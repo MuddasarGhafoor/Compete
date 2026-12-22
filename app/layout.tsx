@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
+import { NewPageAtTop } from "@/components/new-page-at-top";
 import { ThemeWatcher } from "@/components/theme-watcher";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { siteUrl } from "@/lib/site";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -23,20 +26,25 @@ const fraunces = Fraunces({
   style: ["normal", "italic"],
 });
 
+const description =
+  "Track your daily routines, connect with friends, and compete to see who performs best.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Compete",
     template: "%s · Compete",
   },
-  description:
-    "Track your daily routines, connect with friends, and compete to see who performs best.",
+  description,
+  // The picture is app/opengraph-image.png
+  openGraph: { siteName: "Compete", title: "Compete", description, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-scroll-behavior="smooth"
       // The theme script below adds `.dark` before React loads, so the class differs from the server HTML.
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
@@ -47,6 +55,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full font-sans">
         <ThemeWatcher />
+        <Suspense fallback={null}>
+          <NewPageAtTop />
+        </Suspense>
         {/* `isolate` keeps popups (menus, selects, tooltips) stacking above the page. */}
         <div className="isolate flex min-h-dvh flex-col">
           <TooltipProvider>{children}</TooltipProvider>

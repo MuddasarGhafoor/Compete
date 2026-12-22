@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { safeTimeZone } from "@/lib/dates";
 import { endDevLogin } from "@/lib/dev-auth"; // dev-login
 import { prisma } from "@/lib/prisma";
-import { normalizeUsername, usernameError } from "@/lib/validation";
+import { nameError, normalizeUsername, usernameError } from "@/lib/validation";
 
 export type AuthFormState = {
   error?: string;
@@ -39,8 +39,9 @@ export async function signUp(
   const timezone = safeTimeZone(detectedZone) === detectedZone ? detectedZone : undefined;
   const fields = { name, email, username };
 
-  if (name.length < 2) {
-    return { error: "Please enter your name (at least 2 characters).", fields };
+  const invalidName = nameError(name);
+  if (invalidName) {
+    return { error: invalidName, fields };
   }
   const invalidUsername = usernameError(username);
   if (invalidUsername) {
@@ -91,6 +92,45 @@ export async function signIn(
   }
 
   redirect("/today");
+}
+
+export type ForgotPasswordState = { error?: string; email?: string; sent?: boolean };
+
+/** Emails a reset link. Says the same thing whether or not the account exists. */
+export async function requestPasswordReset(
+  _prev: ForgotPasswordState,
+  formData: FormData,
+): Promise<ForgotPasswordState> {
+  const email = readText(formData, "email").toLowerCase();
+  if (!email.includes("@")) return { error: "Please enter a valid email address.", email };
+
+  try {
+    await auth.api.requestPasswordReset({ body: { email }, headers: await headers() });
+  } catch (error) {
+    return { error: toErrorMessage(error), email };
+  }
+  return { sent: true, email };
+}
+
+export type ResetPasswordState = { error?: string; expired?: boolean };
+
+/** Saves the new password (signs out every device), then goes to the sign-in page. */
+export async function resetPassword(
+  _prev: ResetPasswordState,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  const token = readText(formData, "token");
+  const newPassword = String(formData.get("password") ?? "");
+  if (newPassword.length < 8) return { error: "Password must be at least 8 characters." };
+  if (newPassword !== String(formData.get("confirm") ?? "")) return { error: "The passwords don't match." };
+
+  try {
+    await auth.api.resetPassword({ body: { token, newPassword }, headers: await headers() });
+  } catch (error) {
+    if (error instanceof APIError && error.body?.code === "INVALID_TOKEN") return { expired: true };
+    return { error: toErrorMessage(error) };
+  }
+  redirect("/sign-in?reason=reset");
 }
 
 export async function signOut() {

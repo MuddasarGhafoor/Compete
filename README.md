@@ -64,7 +64,8 @@ Most habit trackers are solo. **Compete** adds a little friendly pressure: you t
 
 ### Account
 
-- Email and password sign-in.
+- Email and password sign-in, with a "Forgot password" link by email.
+- Limits on wrong passwords, sign-ups and reset emails.
 - **App lock**: lock the app with a PIN instead of signing out (handy on a shared device). Five wrong tries sign you out.
 - Settings for profile and username, timezone (auto-detected; it decides when your day starts), app lock, theme, password and deleting the account.
 - Light and dark mode (follows the system until you choose).
@@ -87,6 +88,7 @@ Scores, streaks and achievements are computed from check-ins, never stored. All 
 | `/` | Landing page with a live demo card |
 | `/faq` | Searchable FAQ, filtered by topic |
 | `/sign-in`, `/sign-up` | Email and password sign-in and account creation |
+| `/forgot-password`, `/reset-password` | Ask for a reset link by email, and choose a new password |
 | `/today` | Check-ins for today or yesterday, stat tiles, week strip, mini leaderboard, challenge check-ins and friends' activity |
 | `/habits` | Habit list with history dots, streaks and completion rate |
 | `/progress` | Charts, heatmap, achievements and per-habit stats |
@@ -104,6 +106,7 @@ Scores, streaks and achievements are computed from check-ins, never stored. All 
 | UI | [Tailwind CSS v4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) on Base UI, [lucide](https://lucide.dev) icons, [Motion](https://motion.dev) for animation, [Recharts](https://recharts.org) for charts, [Sonner](https://sonner.emilkowal.ski) toasts |
 | Database | PostgreSQL on [Neon](https://neon.com), accessed with [Prisma 7](https://www.prisma.io) through `@prisma/adapter-pg` |
 | Auth | [Better Auth](https://www.better-auth.com) (email and password, plus a server-only PIN lock) |
+| Email | [Nodemailer](https://nodemailer.com) through a Gmail account |
 | Package manager | pnpm |
 
 ## Project structure
@@ -125,7 +128,9 @@ lib/
 ├── data/            # Data loading (viewer and activity, friends and standings, challenges)
 ├── stats.ts         # Scoring, streaks and achievements
 ├── dates.ts         # Day handling in the user's timezone
-├── auth.ts          # Better Auth setup (including the app lock)
+├── auth.ts          # Better Auth setup (including the app lock and the try limits)
+├── rate-limit.ts    # Limits on sign-in, sign-up and password tries
+├── email.ts         # Password reset email
 └── prisma.ts        # Database client
 prisma/
 ├── schema.prisma    # Database schema
@@ -161,6 +166,7 @@ erDiagram
 | `challenge` | A shared challenge with a title, icon and date range |
 | `challenge_participant` | Who is invited to or has joined a challenge |
 | `challenge_check_in` | One check-in per participant per challenge day |
+| `rate_limit` | Recent tries on the sign-in and password forms (hashed keys only) |
 
 ## Getting started
 
@@ -194,6 +200,7 @@ cp .env.example .env
 | `DATABASE_URL_UNPOOLED` | Direct connection string, used by Prisma migrations |
 | `BETTER_AUTH_SECRET` | A random secret, for example from `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | The app's URL, `http://localhost:3000` locally |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | The Gmail account that sends password reset emails, and its Google [app password](https://myaccount.google.com/apppasswords). Optional in development: without them the link is printed in the terminal |
 | `DEV_LOGIN` | `"true"` to enable the one-click dev login (development only) |
 
 With Neon, the CLI can link a project and write the database variables for you:

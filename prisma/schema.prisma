@@ -91,6 +91,18 @@ model Verification {
   @@map("verification")
 }
 
+/// Tries on the sign-in, sign-up and password forms (see lib/rate-limit.ts)
+model RateLimit {
+  /// What is limited, with emails and IP addresses hashed
+  key     String   @id
+  count   Int
+  /// When the count starts over
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limit")
+}
+
 // ---------------------------------------------------------------------------
 // Habits and check-ins
 // ---------------------------------------------------------------------------

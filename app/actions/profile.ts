@@ -10,12 +10,13 @@ import { safeTimeZone } from "@/lib/dates";
 import { endDevLogin } from "@/lib/dev-auth"; // dev-login
 import { prisma } from "@/lib/prisma";
 import { refreshSessionData } from "@/lib/session";
-import { fail, normalizeUsername, ok, usernameError, type ActionResult } from "@/lib/validation";
+import { fail, nameError, normalizeUsername, ok, usernameError, type ActionResult } from "@/lib/validation";
 
 export async function updateProfile(input: { name: string; username: string }): Promise<ActionResult> {
   const viewer = await getViewer();
   const name = input.name.trim();
-  if (name.length < 2 || name.length > 50) return fail("Your name should be 2–50 characters.");
+  const invalidName = nameError(name);
+  if (invalidName) return fail(invalidName);
 
   const username = normalizeUsername(input.username);
   const invalid = usernameError(username);

@@ -14,6 +14,11 @@ export function usernameError(username: string): string | null {
   return null;
 }
 
+/** Returns an error message, or null if the name is valid. */
+export function nameError(name: string): string | null {
+  return name.length < 2 || name.length > 50 ? "Your name should be 2–50 characters." : null;
+}
+
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 export const fail = (error: string): ActionResult => ({ ok: false, error });
