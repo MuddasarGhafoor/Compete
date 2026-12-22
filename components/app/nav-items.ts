@@ -1,6 +1,7 @@
 import {
   CalendarCheck,
   ChartColumn,
+  Dumbbell,
   ListChecks,
   Swords,
   Trophy,
@@ -20,12 +21,16 @@ export type NavItem = {
 export const appNavItems: NavItem[] = [
   { href: "/today", label: "Today", icon: CalendarCheck },
   { href: "/habits", label: "Habits", icon: ListChecks },
+  { href: "/gym", label: "Gym", icon: Dumbbell },
   { href: "/progress", label: "Progress", icon: ChartColumn },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/challenges", label: "Challenges", icon: Swords },
 ];
 
-/** The five items in the phone bottom tab bar (Challenges is in the account menu on phones). */
-export const tabBarItems = appNavItems.filter((item) => item.href !== "/challenges");
+/** On phones these are in the account menu, because the tab bar has room for five. */
+export const phoneMenuItems = appNavItems.filter((item) => item.href === "/habits" || item.href === "/challenges");
+
+/** The five items in the phone bottom tab bar. */
+export const tabBarItems = appNavItems.filter((item) => !phoneMenuItems.includes(item));
 

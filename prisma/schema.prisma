@@ -40,6 +40,9 @@ model User {
   challengeCheckIns       ChallengeCheckIn[]
   reminderSettings        ReminderSettings?
   pushDevices             PushDevice[]
+  gymProfile              GymProfile?
+  gymPlans                GymPlan[]
+  gymWorkouts             GymWorkout[]
 
   @@map("user")
 }
@@ -274,4 +277,62 @@ model PushDevice {
   @@index([userId])
   @@index([sessionId])
   @@map("push_device")
+}
+
+// ---------------------------------------------------------------------------
+// Home gym (exercises and plans live in code: lib/gym/)
+// ---------------------------------------------------------------------------
+
+/// What the plans are built from. No row = the Gym page shows its setup first.
+model GymProfile {
+  userId String   @id
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "boy" or "girl": which figure is shown and which plan mixes are used
+  figure String
+  /// 1 = Starter ... 6 = Beast
+  level  Int
+  /// What the user has at home: "chair", "wall", "dumbbells", "bands"
+  gear   String[]
+
+  @@map("gym_profile")
+}
+
+/// A 30-day plan the user is doing now. Leaving or restarting a plan deletes the row; the finished
+/// workouts stay.
+model GymPlan {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Plan id from lib/gym/plans.ts
+  plan      String
+  level     Int
+  createdAt DateTime     @default(now())
+  workouts  GymWorkout[]
+
+  @@unique([userId, plan])
+  @@map("gym_plan")
+}
+
+/// A finished workout
+model GymWorkout {
+  /// Made in the browser when the workout starts, so saving twice can't count twice
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gymPlanId String?
+  gymPlan   GymPlan? @relation(fields: [gymPlanId], references: [id], onDelete: SetNull)
+  plan      String
+  level     Int
+  /// Day of the plan (1-30)
+  day       Int
+  /// The user's local calendar day
+  date      DateTime @db.Date
+  seconds   Int
+  /// How many exercises were done (not skipped)
+  exercises Int
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+  @@index([gymPlanId])
+  @@map("gym_workout")
 }

@@ -1,4 +1,4 @@
-import { Gauge, Sprout, Users, type LucideIcon } from "lucide-react";
+import { Dumbbell, Gauge, Sprout, Users, type LucideIcon } from "lucide-react";
 
 export type FaqItem = { id: string; q: string; a: string };
 
@@ -74,6 +74,44 @@ export const faqGroups: FaqGroup[] = [
         id: "forgot",
         q: "What if I forget to check in?",
         a: "You can still log yesterday's habits. Anything older is locked, so nobody can fill in last week after the fact.",
+      },
+    ],
+  },
+  {
+    id: "home-gym",
+    title: "Home gym",
+    description: "30-day workout plans you can follow at home.",
+    icon: Dumbbell,
+    items: [
+      {
+        id: "gym-equipment",
+        q: "Do I need equipment for the workouts?",
+        a: "No. Every plan works with nothing but the floor. If you have a chair, a wall, dumbbells or resistance bands, mark them in your gym setup and your plans will use them too.",
+      },
+      {
+        id: "gym-level",
+        q: "Which level should I pick?",
+        a: "There are six, from Starter (you've never exercised) to Beast (one-leg squats). Each one says who it's for, and a short check of three questions can suggest one. You can change the level in the middle of a plan and keep the days you've done.",
+      },
+      {
+        id: "gym-boys-girls",
+        q: "What's different between the plans for boys and girls?",
+        a: "The figures, the mix of exercises and the order of the plans. The levels are the same, and every plan and exercise is open to everyone.",
+      },
+      {
+        id: "gym-missed",
+        q: "What if I miss a workout?",
+        a: "Nothing is lost. The plan waits, and you carry on with the next day when you're ready.",
+      },
+      {
+        id: "gym-safe",
+        q: "Are the plans made by a trainer?",
+        a: "No. They follow common training advice: warm up first, rest between hard days and add a little each week. Stop if something hurts, and ask your doctor first if you're pregnant, injured or have a health condition.",
+      },
+      {
+        id: "gym-privacy",
+        q: "Can friends see my workouts?",
+        a: "No. Your gym plans and workouts are only visible to you.",
       },
     ],
   },

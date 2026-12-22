@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { signOut } from "@/app/actions/auth";
 import { lockApp } from "@/app/actions/lock";
+import { phoneMenuItems } from "@/components/app/nav-items";
 import { PinDialog } from "@/components/pin-dialog";
 import {
   AlertDialog,
@@ -175,6 +176,18 @@ export function AppAccountMenu({ user, variant = "sidebar", devAccounts = [] }: 
         >
           <MenuHeader user={user} />
           <DropdownMenuSeparator />
+          {/* Phones: the pages that don't fit in the tab bar */}
+          {!sidebar && (
+            <>
+              {phoneMenuItems.map(({ href, label, icon: Icon }) => (
+                <DropdownMenuItem key={href} render={<Link href={href} />}>
+                  <Icon />
+                  {label}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+            </>
+          )}
           <DropdownMenuItem render={<Link href="/settings" />}>
             <Settings />
             Settings

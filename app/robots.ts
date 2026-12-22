@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Signed-in pages (they'd only redirect to sign-in) and addresses that aren't pages
-      disallow: ["/api/", "/today", "/habits", "/progress", "/leaderboard", "/friends", "/challenges", "/settings"],
+      disallow: ["/api/", "/today", "/habits", "/gym", "/progress", "/leaderboard", "/friends", "/challenges", "/settings"],
     },
     sitemap: `${siteUrl}/sitemap.xml`,
   };

@@ -20,6 +20,7 @@ export const config = {
   matcher: [
     "/today/:path*",
     "/habits/:path*",
+    "/gym/:path*",
     "/progress/:path*",
     "/leaderboard/:path*",
     "/friends/:path*",

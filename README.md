@@ -54,6 +54,16 @@ Most habit trackers are solo. **Compete** adds a little friendly pressure: you t
 - Habit list with 14-day dots, streaks and 30-day completion rate. Add, edit, reorder, archive, restore or delete.
 - Progress page: stat tiles, 7 / 30-day bar chart, 12-week trend, 6-month heatmap, achievements and a per-habit table.
 
+### Home gym
+
+- Eight 30-day plans (full body, chest, arms and shoulders, abs, back, legs, glutes, stretching) with real rest days.
+- Six levels from Starter to Beast, each saying who it's for, plus a three-question check that suggests one.
+- Different figures and exercise mixes for boys and girls. Every exercise stays open to everyone.
+- 169 exercises with a moving figure and steps, searchable by muscle, equipment and level. The figures are drawn in code, so there are no image or video files.
+- Works without equipment, or with a chair, a wall, dumbbells and resistance bands.
+- Guided workout: sets, timers, rests, next up, and it remembers your place if you close it.
+- Workouts, minutes, a week streak and minutes per week.
+
 ### Competing with friends
 
 - Mutual friend requests (both people must accept), search by name or username.
@@ -92,6 +102,9 @@ Scores, streaks and achievements are computed from check-ins, never stored. All 
 | `/forgot-password`, `/reset-password` | Ask for a reset link by email, and choose a new password |
 | `/today` | Check-ins for today or yesterday, stat tiles, week strip, mini leaderboard, challenge check-ins and friends' activity |
 | `/habits` | Habit list with history dots, streaks and completion rate |
+| `/gym` | First-visit setup, your workout plans and gym progress |
+| `/gym/[plan]`, `/gym/[plan]/[day]` | A plan's 30 days, and one day's exercises with the guided workout |
+| `/gym/exercises` | All exercises, with search and filters |
 | `/progress` | Charts, heatmap, achievements and per-habit stats |
 | `/leaderboard` | This week's and last week's standings with a comparison chart |
 | `/friends`, `/friends/[username]` | Search, requests, friend list, and a friend's profile with a head-to-head chart |
@@ -114,19 +127,21 @@ Scores, streaks and achievements are computed from check-ins, never stored. All 
 
 ```text
 app/
-├── (app)/           # Signed-in pages: today, habits, progress, leaderboard, friends, challenges, settings
+├── (app)/           # Signed-in pages: today, habits, gym, progress, leaderboard, friends, challenges, settings
 ├── (auth)/          # Sign-in and sign-up
-├── actions/         # Server Actions (habits, check-ins, friends, challenges, profile, app lock)
+├── actions/         # Server Actions (habits, check-ins, gym, friends, challenges, profile, app lock)
 ├── api/auth/        # Better Auth route
 ├── faq/             # FAQ page
 ├── icon.svg         # Tab icon (with favicon.ico and apple-icon.png)
 └── page.tsx         # Landing page
 components/
 ├── app/             # App shell (sidebar, tab bar) and app UI
-├── charts/          # Daily, weekly, comparison charts and the heatmap
+├── charts/          # Daily, weekly, comparison and gym charts, and the heatmap
+├── gym/             # Exercise figure, gym setup, workout player and exercise library
 └── ui/              # shadcn/ui components
 lib/
 ├── data/            # Data loading (viewer and activity, friends and standings, challenges)
+├── gym/             # Exercises, figure drawing, levels, plan builder and plan progress
 ├── stats.ts         # Scoring, streaks and achievements
 ├── dates.ts         # Day handling in the user's timezone
 ├── auth.ts          # Better Auth setup (including the app lock and the try limits)
@@ -151,6 +166,10 @@ erDiagram
     user ||--o{ habit : tracks
     habit ||--o{ check_in : "logged by"
     user ||--o{ check_in : logs
+    user ||--o| gym_profile : has
+    user ||--o{ gym_plan : follows
+    gym_plan |o--o{ gym_workout : has
+    user ||--o{ gym_workout : finishes
     user ||--o{ friendship : requests
     user ||--o{ friendship : receives
     user ||--o{ challenge : creates
@@ -165,6 +184,9 @@ erDiagram
 | `user`, `session`, `account`, `verification` | Better Auth tables, plus username, timezone and the app lock PIN |
 | `habit` | A user's habit: name, icon, scheduled weekdays, target and unit, privacy, order, archive date |
 | `check_in` | One value per habit per day |
+| `gym_profile` | Boy or girl, level and equipment for the gym plans |
+| `gym_plan` | The 30-day plans a user is doing now |
+| `gym_workout` | Finished workouts: plan, day, date, time and number of exercises |
 | `friendship` | A friend request between two users, pending or accepted |
 | `challenge` | A shared challenge with a title, icon and date range |
 | `challenge_participant` | Who is invited to or has joined a challenge |
@@ -270,6 +292,8 @@ With `DEV_LOGIN="true"` and `pnpm run dev`, a wrench icon in the site header sig
 - [x] Challenges
 - [x] Extras: achievements, app lock, dark mode, test data
 - [x] Reminders (browser notifications)
+- [x] Home gym: plans, guided workouts, exercise library
+- [ ] Home gym with friends (shared plans, gym leaderboard)
 - [ ] Deploy online
 - [ ] Google sign-in (maybe)
 
