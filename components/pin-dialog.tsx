@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { attempt } from "@/lib/attempt";
 
 type PinDialogProps = {
   open: boolean;
@@ -67,7 +68,7 @@ export function PinDialog({ open, onOpenChange, mode, lockAfterCreate = false }:
   function submitUnlock(value: string) {
     setError(null);
     startTransition(async () => {
-      const result = await unlockApp(value);
+      const result = await attempt(() => unlockApp(value));
       // Success redirects to /today; a returned result means the PIN was wrong.
       if (result && !result.ok) {
         setError(result.error);
@@ -84,10 +85,10 @@ export function PinDialog({ open, onOpenChange, mode, lockAfterCreate = false }:
     }
     setError(null);
     startTransition(async () => {
-      const result = await setPin(first, value, lockAfterCreate);
+      const result = await attempt(() => setPin(first, value, lockAfterCreate));
       if (result && !result.ok) {
-        setError(result.error);
         reset();
+        setError(result.error);
         return;
       }
       if (!lockAfterCreate) {
@@ -127,7 +128,7 @@ export function PinDialog({ open, onOpenChange, mode, lockAfterCreate = false }:
             event.preventDefault();
             if (pin.length === 4) (creating ? submitCreate : submitUnlock)(pin);
           }}
-          className="space-y-4 py-2"
+          className="space-y-4 pt-2"
         >
           <PinField
             key={first === null ? "first" : "second"}

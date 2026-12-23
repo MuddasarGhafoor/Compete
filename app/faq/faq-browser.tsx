@@ -162,7 +162,7 @@ export function FaqBrowser({ intro }: FaqBrowserProps) {
                     <span
                       className={cn(
                         "relative text-xs tabular-nums",
-                        active ? "text-background/70" : "text-muted-foreground/70",
+                        active ? "text-background/70" : "text-muted-foreground",
                       )}
                     >
                       {count}

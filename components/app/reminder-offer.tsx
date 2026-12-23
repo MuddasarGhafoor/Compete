@@ -7,6 +7,7 @@ import { closeReminderOffer } from "@/app/actions/reminders";
 import { useReminderDevice, type ReminderUser } from "@/components/app/use-reminder-device";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { attempt } from "@/lib/attempt";
 
 /** Offers reminders once, on the Today page. Hidden where the browser can't show notifications. */
 export function ReminderOffer({ user }: { user: ReminderUser }) {
@@ -19,7 +20,7 @@ export function ReminderOffer({ user }: { user: ReminderUser }) {
   const close = () => {
     setClosed(true);
     startTransition(async () => {
-      const result = await closeReminderOffer();
+      const result = await attempt(() => closeReminderOffer());
       if (!result.ok) toast.error(result.error);
     });
   };

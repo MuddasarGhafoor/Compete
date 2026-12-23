@@ -13,6 +13,7 @@ import {
 } from "@/components/gym/setup-questions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { attempt } from "@/lib/attempt";
 import type { LevelNumber } from "@/lib/gym/exercises/types";
 import type { GoalId } from "@/lib/gym/goals";
 import type { Figure } from "@/lib/gym/rig";
@@ -43,7 +44,7 @@ export function GymWizard({ pictures }: { pictures: SetupPictures }) {
     setLevel(picked);
     if (!figure || !goal) return;
     startTransition(async () => {
-      const result = await saveGymSetup({ figure, goal, gear, level: picked });
+      const result = await attempt(() => saveGymSetup({ figure, goal, gear, level: picked }));
       if (!result.ok) toast.error(result.error);
     });
   };

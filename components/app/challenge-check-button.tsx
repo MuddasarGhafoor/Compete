@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { toggleChallengeCheckIn } from "@/app/actions/challenges";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
 type ChallengeCheckButtonProps = {
@@ -38,7 +39,7 @@ export function ChallengeCheckButton({
       onClick={() =>
         startTransition(async () => {
           setDone(!isDone);
-          const result = await toggleChallengeCheckIn(challengeId, day);
+          const result = await attempt(() => toggleChallengeCheckIn(challengeId, day));
           if (!result.ok) toast.error(result.error);
         })
       }

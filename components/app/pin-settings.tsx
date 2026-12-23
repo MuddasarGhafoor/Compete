@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { lockApp, removePin } from "@/app/actions/lock";
 import { PinDialog } from "@/components/pin-dialog";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/attempt";
 
 /** Set, change or remove the 4-digit PIN used to unlock the app. */
 export function PinSettings({ hasPin }: { hasPin: boolean }) {
@@ -41,7 +42,7 @@ export function PinSettings({ hasPin }: { hasPin: boolean }) {
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {
-                  const result = await lockApp();
+                  const result = await attempt(() => lockApp());
                   if (result && !result.ok) toast.error(result.error);
                 })
               }
@@ -55,7 +56,7 @@ export function PinSettings({ hasPin }: { hasPin: boolean }) {
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {
-                  const result = await removePin();
+                  const result = await attempt(() => removePin());
                   if (!result.ok) toast.error(result.error);
                   else toast.success(result.message ?? "PIN removed");
                 })

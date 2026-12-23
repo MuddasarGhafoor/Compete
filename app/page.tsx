@@ -163,7 +163,7 @@ export default function Home() {
               <FadeIn>
                 <SectionHeading
                   title="Fair competition, every week"
-                  intro="Three habits done well beats ten done halfway. The leaderboard is built around that."
+                  intro="Three habits done well beat ten done halfway. The leaderboard is built around that."
                 />
               </FadeIn>
               <Stagger as="ul" className="mt-8 space-y-4">

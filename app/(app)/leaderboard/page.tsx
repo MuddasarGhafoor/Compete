@@ -118,8 +118,9 @@ async function LeaderboardContent({ searchParams }: { searchParams: PageProps<"/
         {isLastWeek ? (
           <span className="flex items-center gap-1.5">
             <Crown className="size-4 text-warm" />
-            {leader.person.isYou ? "You won last week" : `${leader.person.name} won last week`} with{" "}
-            {formatPercent(leader.score)}
+            {leader.score
+              ? `${leader.person.isYou ? "You" : leader.person.name} won last week with ${formatPercent(leader.score)}`
+              : "Nobody scored last week"}
           </span>
         ) : (
           <span className="flex items-center gap-1.5">
@@ -141,7 +142,7 @@ async function LeaderboardContent({ searchParams }: { searchParams: PageProps<"/
                 className={cn("flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6", entry.person.isYou && "bg-accent/60")}
               >
                 <span className="grid w-6 shrink-0 place-items-center text-sm font-semibold text-muted-foreground tabular-nums">
-                  {position === 0 ? <Crown className="size-4.5 text-warm" /> : position + 1}
+                  {position === 0 && entry.score ? <Crown className="size-4.5 text-warm" /> : position + 1}
                 </span>
                 <PersonAvatar name={entry.person.name} isYou={entry.person.isYou} />
                 <div className="min-w-0 flex-1">

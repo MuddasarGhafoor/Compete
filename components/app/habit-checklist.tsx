@@ -1,13 +1,14 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useRef, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Lock, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { setCheckIn } from "@/app/actions/check-ins";
+import { setCheckIns } from "@/app/actions/check-ins";
 import { HabitIcon } from "@/components/habit-icon";
 import { MotionProvider } from "@/components/motion";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 
 export type ChecklistItem = {
@@ -29,6 +30,8 @@ type HabitChecklistProps = {
 /** Today's (or yesterday's) habits. Changes show instantly and save in the background. */
 export function HabitChecklist({ items, day }: HabitChecklistProps) {
   const [, startTransition] = useTransition();
+  const waiting = useRef(new Map<string, number>());
+  const saving = useRef<Promise<void> | null>(null);
   const [values, setOptimisticValue] = useOptimistic(
     new Map(items.map((item) => [item.id, item.value])),
     (current, change: { id: string; value: number }) => new Map(current).set(change.id, change.value),
@@ -38,9 +41,22 @@ export function HabitChecklist({ items, day }: HabitChecklistProps) {
     const next = Math.max(0, value);
     startTransition(async () => {
       setOptimisticValue({ id: item.id, value: next });
-      const result = await setCheckIn(item.id, day, next);
-      if (!result.ok) toast.error(result.error);
+      waiting.current.set(item.id, next);
+      saving.current ??= sendWaiting().finally(() => {
+        saving.current = null;
+      });
+      await saving.current;
     });
+  }
+
+  /** One request at a time. Taps made meanwhile go together in the next one, so quick taps are saved fast. */
+  async function sendWaiting() {
+    while (waiting.current.size > 0) {
+      const changes = [...waiting.current].map(([habitId, value]) => ({ habitId, value }));
+      waiting.current.clear();
+      const result = await attempt(() => setCheckIns(day, changes));
+      if (!result.ok) toast.error(result.error);
+    }
   }
 
   const doneCount = items.filter((item) => (values.get(item.id) ?? 0) >= item.target).length;

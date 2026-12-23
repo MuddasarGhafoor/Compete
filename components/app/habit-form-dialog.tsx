@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { attempt } from "@/lib/attempt";
 import { describeSchedule, WEEKDAY_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,8 @@ const presets = [
   { label: "Weekends", days: [5, 6] },
 ];
 
+const startTarget = (habit: HabitInput) => String(habit.target > 1 ? habit.target : 8);
+
 type HabitFormDialogProps = {
   /** Pass a habit to edit it; leave out to create a new one. */
   habit?: EditableHabit;
@@ -53,9 +56,11 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
   const initial = habit ? { ...habit, unit: habit.unit ?? "" } : EMPTY;
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<HabitInput>(initial);
+  const [tracksNumber, setTracksNumber] = useState(initial.target > 1);
+  // Text, so the box can be empty while someone types a new number
+  const [target, setTarget] = useState(startTarget(initial));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const tracksNumber = values.target > 1;
   const sortedDays = [...values.days].sort().join();
 
   const update = (patch: Partial<HabitInput>) => setValues((current) => ({ ...current, ...patch }));
@@ -64,7 +69,8 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = habit ? await updateHabit(habit.id, values) : await createHabit(values);
+      const input = { ...values, target: tracksNumber ? Number(target) : 1 };
+      const result = await attempt(() => (habit ? updateHabit(habit.id, input) : createHabit(input)));
       if (!result.ok) {
         setError(result.error);
         return;
@@ -81,6 +87,8 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
         setOpen(next);
         if (next) {
           setValues(initial);
+          setTracksNumber(initial.target > 1);
+          setTarget(startTarget(initial));
           setError(null);
         }
       }}
@@ -174,7 +182,7 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
                     <Switch
                       id="habit-number"
                       checked={tracksNumber}
-                      onCheckedChange={(checked) => update({ target: checked ? Math.max(values.target, 8) : 1 })}
+                      onCheckedChange={setTracksNumber}
                     />
                   </div>
                   {tracksNumber && (
@@ -189,8 +197,9 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
                           inputMode="numeric"
                           min={2}
                           max={1000}
-                          value={values.target}
-                          onChange={(event) => update({ target: Number(event.target.value) || 2 })}
+                          required
+                          value={target}
+                          onChange={(event) => setTarget(event.target.value)}
                           className="h-10"
                         />
                       </div>

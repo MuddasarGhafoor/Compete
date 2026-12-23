@@ -215,6 +215,6 @@ export function achievements(input: {
     { id: "streak-30", title: "Unstoppable", description: "Reach a 30-day streak", icon: "flame", earned: input.bestStreak >= 30 },
     { id: "perfect-week", title: "Perfect week", description: "Finish a week at 100%", icon: "calendar-check", earned: input.perfectWeeks >= 1 },
     { id: "hundred", title: "Century", description: "Complete 100 habits", icon: "medal", earned: input.totalDone >= 100 },
-    { id: "challenge", title: "Challenger", description: "Finish a challenge", icon: "trophy", earned: input.challengesFinished >= 1 },
+    { id: "challenge", title: "Challenger", description: "Keep up a challenge to the end", icon: "trophy", earned: input.challengesFinished >= 1 },
   ];
 }

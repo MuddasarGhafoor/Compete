@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, CalendarOff, Crown, Flame, ListPlus, Plus, Target, Trophy, Users } from "lucide-react";
+import { ArrowRight, CalendarOff, Crown, Flame, ListPlus, Plus, Target, Trophy, UserPlus, Users } from "lucide-react";
 import { ChallengeCheckButton } from "@/components/app/challenge-check-button";
 import { EmptyState } from "@/components/app/empty-state";
 import { GymChallengeStatus } from "@/components/app/gym-challenge-status";
@@ -104,7 +104,7 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
   }));
 
   const activeChallenges = challenges.filter((challenge) => challenge.status === "active" && challenge.myStatus === "JOINED");
-  const invites = challenges.filter((challenge) => challenge.myStatus === "INVITED");
+  const invites = challenges.filter((challenge) => challenge.myStatus === "INVITED" && challenge.status !== "finished");
   const firstName = viewer.name.split(" ")[0];
 
   return (
@@ -141,7 +141,7 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
           icon={Trophy}
           label="This week"
           value={formatPercent(score)}
-          hint={standings.length > 1 ? `${ordinal(rank)} of ${standings.length} friends` : "Add friends to compete"}
+          hint={standings.length < 2 ? "Add friends to compete" : score === null ? "No score yet" : `${ordinal(rank)} of ${standings.length}`}
         />
       </div>
 
@@ -198,11 +198,24 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
         </div>
 
         <div className="space-y-4">
+          {social.incoming.length > 0 && (
+            <Link
+              href="/friends"
+              className="flex items-center justify-between rounded-xl bg-accent px-4 py-3 text-sm font-medium text-accent-foreground"
+            >
+              <span className="flex items-center gap-2">
+                <UserPlus className="size-4" />
+                {plural(social.incoming.length, "friend request")}
+              </span>
+              <ArrowRight className="size-4" />
+            </Link>
+          )}
+
           {/* Mini leaderboard */}
           <Card size="sm">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-sm">This week</CardTitle>
-              <Link href="/leaderboard" className="text-xs font-medium text-primary hover:underline">
+              <Link href="/leaderboard" className="-my-2 py-2 text-xs font-medium text-primary hover:underline">
                 Leaderboard
               </Link>
             </CardHeader>
@@ -212,7 +225,7 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
                   {standings.slice(0, 5).map((entry, position) => (
                     <li key={entry.person.id} className="flex items-center gap-3 text-sm">
                       <span className="grid w-4 place-items-center text-xs text-muted-foreground tabular-nums">
-                        {position === 0 ? <Crown className="size-3.5 text-warm" /> : position + 1}
+                        {position === 0 && entry.score ? <Crown className="size-3.5 text-warm" /> : position + 1}
                       </span>
                       <PersonAvatar name={entry.person.name} isYou={entry.person.isYou} size="sm" />
                       <span className={cn("min-w-0 flex-1 truncate", entry.person.isYou && "font-medium")}>
@@ -239,7 +252,7 @@ async function TodayContent({ searchParams }: { searchParams: PageProps<"/today"
             <Card size="sm">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle className="text-sm">Challenges</CardTitle>
-                <Link href="/challenges" className="text-xs font-medium text-primary hover:underline">
+                <Link href="/challenges" className="-my-2 py-2 text-xs font-medium text-primary hover:underline">
                   View all
                 </Link>
               </CardHeader>

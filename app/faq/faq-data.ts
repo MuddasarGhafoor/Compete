@@ -68,7 +68,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "streaks",
         q: "How do streaks work?",
-        a: "Every day you check in and hit your target adds one to your streak. Miss a day and it starts over.",
+        a: "Every day you finish all of that day's habits adds one to your streak. Miss one and it starts over. Days with nothing scheduled don't break it.",
       },
       {
         id: "forgot",
@@ -159,7 +159,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "challenges",
         q: "What are challenges?",
-        a: "Someone picks one thing to stick to and a length (7 to 30 days), then invites friends. Everyone checks in once a day, and the standings show who kept it up the most.",
+        a: "Someone picks one thing to stick to and a length (7 to 30 days), then invites friends. Everyone checks in once a day, and the standings show who kept it up the most. In a gym challenge, finished workouts count by themselves.",
       },
     ],
   },

@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { attempt } from "@/lib/attempt";
 import type { ActionResult } from "@/lib/validation";
 
 type PlanProps = PlanFormProps & { value: PlanFormValue };
@@ -35,7 +36,7 @@ function useAction() {
   const run = (action: () => Promise<ActionResult>, onDone?: () => void) =>
     startTransition(async () => {
       setError(null);
-      const result = await action();
+      const result = await attempt(action);
       if (!result.ok) return setError(result.error);
       toast.success(result.message);
       onDone?.();

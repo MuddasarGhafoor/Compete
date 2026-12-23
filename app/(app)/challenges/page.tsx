@@ -15,7 +15,7 @@ import { HabitIconTile } from "@/components/habit-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getChallenges, type ChallengeStatus, type ChallengeView } from "@/lib/data/challenges";
+import { challengeResult, getChallenges, type ChallengeStatus, type ChallengeView } from "@/lib/data/challenges";
 import { getViewer } from "@/lib/data/core";
 import { getFriendList } from "@/lib/data/social";
 import { daysBetween, formatDay } from "@/lib/dates";
@@ -79,7 +79,7 @@ async function ChallengesContent({ searchParams }: { searchParams: PageProps<"/c
                 <HabitIconTile name={challenge.icon} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{challenge.title}</p>
-                  <p className="truncate text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     From {challenge.creatorName} · {dateRange(challenge)}
                   </p>
                 </div>
@@ -129,7 +129,7 @@ function ChallengeCard({ challenge, today }: { challenge: ChallengeView; today: 
   const me = challenge.participants.find((participant) => participant.isYou);
   const joinedCount = challenge.participants.filter((participant) => participant.status === "JOINED").length;
   const progress = Math.round((challenge.elapsedDays / challenge.totalDays) * 100);
-  const leader = challenge.participants.find((participant) => participant.status === "JOINED");
+  const result = challengeResult(challenge);
 
   return (
     <Card className="transition-shadow hover:shadow-md">
@@ -145,9 +145,7 @@ function ChallengeCard({ challenge, today }: { challenge: ChallengeView; today: 
           {challenge.status === "upcoming" && (
             <Badge variant="secondary">Starts in {plural(daysBetween(today, challenge.startDate), "day")}</Badge>
           )}
-          {challenge.status === "finished" && leader && (
-            <Badge variant="secondary">{leader.isYou ? "You won" : `${leader.person.name.split(" ")[0]} won`}</Badge>
-          )}
+          {result && <Badge variant="secondary">{result}</Badge>}
         </div>
 
         <div>

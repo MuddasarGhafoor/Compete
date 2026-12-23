@@ -151,6 +151,15 @@ function toView(
   };
 }
 
+/** How a finished challenge ended, or null when there was nobody to beat. */
+export function challengeResult({ status, participants }: ChallengeView): string | null {
+  const [first, second] = participants.filter((participant) => participant.status === "JOINED");
+  if (status !== "finished" || !second) return null;
+  if (first.done === 0) return "No winner";
+  if (first.done === second.done) return "Tie";
+  return first.isYou ? "You won" : `${first.person.name.split(" ")[0]} won`;
+}
+
 /** Every challenge the viewer is in or invited to. */
 export function getChallenges(viewer: Viewer): Promise<ChallengeView[]> {
   return loadChallenges(viewer);

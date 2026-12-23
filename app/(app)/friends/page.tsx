@@ -52,7 +52,7 @@ async function FriendsContent({ searchParams }: { searchParams: PageProps<"/frie
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Friends" description="The people you compete with. Friend requests need both sides to accept." />
+      <PageHeader title="Friends" description="The people you compete with. Send a request, and you're friends once they accept." />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">

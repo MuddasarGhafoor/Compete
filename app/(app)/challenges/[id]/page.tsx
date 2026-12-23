@@ -12,7 +12,7 @@ import { StatCard } from "@/components/app/stat-card";
 import { HabitIconTile } from "@/components/habit-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getChallenge } from "@/lib/data/challenges";
+import { challengeResult, getChallenge } from "@/lib/data/challenges";
 import { getViewer } from "@/lib/data/core";
 import { addDays, daysBetween, formatDay } from "@/lib/dates";
 import { plural } from "@/lib/format";
@@ -43,6 +43,8 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
   const isCreator = challenge.creatorId === viewer.id;
   const isGym = challenge.kind === "gym";
   const canCheckIn = challenge.myStatus === "JOINED" && challenge.status === "active";
+  const result = challengeResult(challenge);
+  const days = challenge.elapsedDays || challenge.totalDays;
   const statusLabel = { upcoming: "Upcoming", active: "Active", finished: "Finished" }[challenge.status];
 
   return (
@@ -59,6 +61,7 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{challenge.title}</h1>
               <Badge variant="secondary">{statusLabel}</Badge>
+              {result && <Badge variant="outline">{result}</Badge>}
             </div>
             <p className="mt-1 text-muted-foreground">
               {formatDay(challenge.startDate, { month: "long", day: "numeric" })} –{" "}
@@ -75,7 +78,7 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
         </div>
         <div className="flex shrink-0 gap-2">
           {challenge.myStatus === "INVITED" ? (
-            <InviteButtons challengeId={challenge.id} />
+            challenge.status !== "finished" && <InviteButtons challengeId={challenge.id} />
           ) : (
             <LeaveOrDeleteChallenge challengeId={challenge.id} isCreator={isCreator} />
           )}
@@ -85,8 +88,8 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <StatCard
           icon={CalendarDays}
-          label="Progress"
-          value={challenge.status === "upcoming" ? "Not started" : `Day ${challenge.elapsedDays} of ${challenge.totalDays}`}
+          label="Day"
+          value={`${challenge.elapsedDays} / ${challenge.totalDays}`}
           hint={
             challenge.status === "upcoming"
               ? `Starts in ${plural(daysBetween(viewer.today, challenge.startDate), "day")}`
@@ -99,11 +102,15 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
         <StatCard
           icon={Crown}
           label={isGym ? "Your workout days" : "Your check-ins"}
-          value={`${me?.done ?? 0} / ${challenge.elapsedDays || challenge.totalDays}`}
-          hint={me?.status !== "JOINED" ? "Join to take part" : isGym ? "Days you trained so far" : "Days checked in so far"}
+          value={`${me?.done ?? 0} / ${days}`}
+          hint={
+            me?.status !== "JOINED"
+              ? challenge.status === "finished" ? "You didn't join" : "Join to take part"
+              : `${isGym ? "Days you trained" : "Days checked in"}${challenge.status === "finished" ? "" : " so far"}`
+          }
           tone="warm"
         />
-        <StatCard icon={Users} label="People" value={joined.length} hint={invited.length ? `${invited.length} invited` : "All joined"} />
+        <StatCard icon={Users} label="People" value={joined.length} hint={invited.length ? `${invited.length} invited` : joined.length > 1 ? "All joined" : "Just you"} />
       </div>
 
       {canCheckIn && (
@@ -138,13 +145,15 @@ async function ChallengeContent({ params }: { params: PageProps<"/challenges/[id
         </CardHeader>
         <CardContent className="px-0">
           <ol className="divide-y">
-            {joined.map((participant, position) => {
+            {joined.map((participant) => {
+              // Same number of days = same place
+              const place = 1 + joined.filter((other) => other.done > participant.done).length;
               const days = Math.max(challenge.elapsedDays, 1);
               const rate = Math.round((participant.done / days) * 100);
               return (
                 <li key={participant.person.id} className={cn("flex items-center gap-3 px-6 py-3", participant.isYou && "bg-accent/60")}>
                   <span className="grid w-5 place-items-center text-sm font-semibold text-muted-foreground tabular-nums">
-                    {position === 0 && participant.done > 0 ? <Crown className="size-4 text-warm" /> : position + 1}
+                    {place === 1 && participant.done > 0 ? <Crown className="size-4 text-warm" /> : place}
                   </span>
                   <PersonAvatar name={participant.person.name} isYou={participant.isYou} size="sm" />
                   <div className="min-w-0 flex-1">

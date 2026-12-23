@@ -16,13 +16,14 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/attempt";
 import type { ActionResult } from "@/lib/validation";
 
 function useAction() {
   const [pending, startTransition] = useTransition();
   const run = (action: () => Promise<ActionResult>) =>
     startTransition(async () => {
-      const result = await action();
+      const result = await attempt(action);
       if (!result.ok) toast.error(result.error);
       else if (result.message) toast.success(result.message);
     });

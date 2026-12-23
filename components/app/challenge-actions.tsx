@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Check, LogOut, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -16,16 +17,17 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/attempt";
 import type { ActionResult } from "@/lib/validation";
 
 function useAction() {
   const [pending, startTransition] = useTransition();
-  const run = (action: () => Promise<ActionResult>) =>
+  const run = (action: () => Promise<ActionResult>, onDone?: () => void) =>
     startTransition(async () => {
-      const result = await action();
-      // Leave/delete redirect on success, so a returned result is either an error or a message.
-      if (result && !result.ok) toast.error(result.error);
-      else if (result?.message) toast.success(result.message);
+      const result = await attempt(action);
+      if (!result.ok) return void toast.error(result.error);
+      if (result.message) toast.success(result.message);
+      onDone?.();
     });
   return { pending, run };
 }
@@ -52,6 +54,7 @@ export function InviteButtons({ challengeId }: { challengeId: string }) {
 }
 
 export function LeaveOrDeleteChallenge({ challengeId, isCreator }: { challengeId: string; isCreator: boolean }) {
+  const router = useRouter();
   const { pending, run } = useAction();
   return (
     <AlertDialog>
@@ -73,7 +76,12 @@ export function LeaveOrDeleteChallenge({ challengeId, isCreator }: { challengeId
           <AlertDialogAction
             variant="destructive"
             disabled={pending}
-            onClick={() => run(() => (isCreator ? deleteChallenge(challengeId) : leaveChallenge(challengeId)))}
+            onClick={() =>
+              run(
+                () => (isCreator ? deleteChallenge(challengeId) : leaveChallenge(challengeId)),
+                () => router.replace("/challenges"),
+              )
+            }
           >
             {isCreator ? "Delete challenge" : "Leave challenge"}
           </AlertDialogAction>

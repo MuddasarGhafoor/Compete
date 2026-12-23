@@ -19,7 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { ActionResult } from "@/lib/validation";
+import { attempt } from "@/lib/attempt";
+import { normalizeUsername, type ActionResult } from "@/lib/validation";
 
 function useFormAction() {
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +28,7 @@ function useFormAction() {
   const run = (action: () => Promise<ActionResult>, onSuccess?: () => void) => {
     setError(null);
     startTransition(async () => {
-      const result = await action();
+      const result = await attempt(action);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -66,7 +67,8 @@ export function ProfileForm({ name, username }: { name: string; username: string
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => updateProfile(values));
+        const username = normalizeUsername(values.username);
+        run(() => updateProfile({ ...values, username }), () => setValues({ name: values.name.trim(), username }));
       }}
       className="space-y-4 py-4"
     >
@@ -125,7 +127,7 @@ export function TimezoneForm({ timezone, zones }: { timezone: string | null; zon
         <Label>Timezone</Label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Select value={value} onValueChange={(next) => next && setValue(next)}>
-            <SelectTrigger className="h-10 w-full sm:max-w-sm">
+            <SelectTrigger aria-label="Timezone" className="w-full data-[size=default]:h-10 sm:max-w-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="max-h-72">
@@ -229,7 +231,7 @@ export function DeleteAccountButton({ isDevUser }: { isDevUser?: boolean }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete your account?</AlertDialogTitle>
             <AlertDialogDescription>
-              Your habits, check-ins, friends and challenges are deleted for good. This can&apos;t be undone.
+              Your habits, workouts, friends and the challenges you created are deleted for good. This can&apos;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {!isDevUser && (

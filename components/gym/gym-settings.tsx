@@ -12,6 +12,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { attempt } from "@/lib/attempt";
 import { joinWords } from "@/lib/format";
 import { getGoal } from "@/lib/gym/goals";
 import { getLevel } from "@/lib/gym/levels";
@@ -43,7 +44,7 @@ export function GymSettings({ setup, pictures }: { setup: Setup; pictures: Setup
   const save = (next: SetupInput) =>
     startTransition(async () => {
       change(next);
-      const result = await saveGymSetup(next);
+      const result = await attempt(() => saveGymSetup(next));
       if (!result.ok) return void toast.error(result.error);
       toast.success(result.message);
       setOpen(null);

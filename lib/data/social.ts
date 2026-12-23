@@ -261,8 +261,10 @@ export async function getProfile(viewer: Viewer, username: string, from: DateStr
 
 /** Users matching a search, with how they relate to the viewer (one query). */
 export async function searchPeople(viewerId: string, query: string) {
-  const term = query.trim().replace(/^@/, "");
-  if (term.length < 2) return [];
+  const text = query.trim().replace(/^@/, "");
+  if (text.length < 2) return [];
+  // % and _ mean "anything" in a database search, so "__" would list everyone.
+  const term = text.replace(/[\\%_]/g, "\\$&");
   const people = await prisma.user.findMany({
     where: {
       id: { not: viewerId },

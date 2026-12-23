@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { attempt } from "@/lib/attempt";
 import { plural } from "@/lib/format";
 import { formatMinutes, REMINDER_TIMES } from "@/lib/reminder-times";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ export function ReminderSettings({ user, choices, endpoints }: ReminderSettingsP
   const save = (next: Partial<ReminderChoices>) =>
     startSaving(async () => {
       change(next);
-      const result = await updateReminders(next);
+      const result = await attempt(() => updateReminders(next));
       if (!result.ok) toast.error(result.error);
     });
 
@@ -84,7 +85,7 @@ export function ReminderSettings({ user, choices, endpoints }: ReminderSettingsP
                   disabled={testing || pending}
                   onClick={() =>
                     startTest(async () => {
-                      const result = await sendTestReminder();
+                      const result = await attempt(() => sendTestReminder());
                       if (result.ok) toast.success(result.message);
                       else toast.error(result.error);
                     })

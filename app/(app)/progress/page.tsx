@@ -194,7 +194,7 @@ async function ProgressContent({ searchParams }: { searchParams: PageProps<"/pro
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{badge.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{badge.description}</p>
+                      <p className="text-xs text-muted-foreground">{badge.description}</p>
                     </div>
                   </li>
                 );

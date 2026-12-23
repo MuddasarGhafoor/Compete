@@ -24,6 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { attempt } from "@/lib/attempt";
 import type { ActionResult } from "@/lib/validation";
 
 type HabitRowActionsProps = {
@@ -38,7 +39,7 @@ export function HabitRowActions({ habit, archived, isFirst, isLast }: HabitRowAc
 
   const run = (action: () => Promise<ActionResult>) =>
     startTransition(async () => {
-      const result = await action();
+      const result = await attempt(action);
       if (!result.ok) toast.error(result.error);
       else if (result.message) toast.success(result.message);
     });

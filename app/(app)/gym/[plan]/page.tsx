@@ -145,7 +145,7 @@ function WorkoutRow({ workout, href, done, current }: { workout: Workout; href: 
         >
           {done ? <Check className="size-3.5" aria-label="Done" /> : workout.number}
         </span>
-        <span className="min-w-0 flex-1 truncate">{workout.title}</span>
+        <span className="min-w-0 flex-1">{workout.title}</span>
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{workout.minutes} min</span>
       </Link>
     </li>

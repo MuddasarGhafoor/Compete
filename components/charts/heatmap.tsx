@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WEEKDAY_SHORT, formatDay, type DateStr } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -22,13 +22,18 @@ function level(day: HeatmapDay) {
  */
 export function Heatmap({ days }: { days: HeatmapDay[] }) {
   const [hovered, setHovered] = useState<HeatmapDay | null>(null);
+  // Narrow screens show the newest weeks first; the older ones are a swipe away.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, []);
   const weeks: HeatmapDay[][] = [];
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
   const monthOf = (date: DateStr) => formatDay(date, { month: "short" });
 
   return (
     <div>
-      <div className="no-scrollbar overflow-x-auto">
+      <div ref={scroller} className="no-scrollbar overflow-x-auto">
         <div
           className="grid min-w-max gap-1 sm:min-w-0"
           style={{ gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0.625rem, 1fr))` }}
@@ -60,6 +65,7 @@ export function Heatmap({ days }: { days: HeatmapDay[] }) {
                     key={day.date}
                     onMouseEnter={() => setHovered(day)}
                     onMouseLeave={() => setHovered(null)}
+                    onClick={() => setHovered(day)}
                     className={cn(
                       "aspect-square w-full rounded-[4px] transition-transform hover:scale-110",
                       level(day),
@@ -79,7 +85,7 @@ export function Heatmap({ days }: { days: HeatmapDay[] }) {
             ? `${formatDay(hovered.date, { weekday: "short", month: "short", day: "numeric" })} · ${
                 hovered.future ? "upcoming" : hovered.percent === null ? "nothing scheduled" : `${hovered.percent}% done`
               }`
-            : "Hover a day for details"}
+            : "Tap or hover a day for details"}
         </span>
         <span className="flex items-center gap-1">
           Less

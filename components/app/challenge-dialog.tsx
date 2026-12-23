@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { attempt } from "@/lib/attempt";
 import type { ChallengeKind } from "@/lib/data/challenges";
 import { addDays, formatDay, weekdayIndex } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ export function ChallengeDialog({ today, friends, trigger }: ChallengeDialogProp
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createChallenge({ title, description, icon, kind, startDate, durationDays, inviteeIds });
+      const result = await attempt(() => createChallenge({ title, description, icon, kind, startDate, durationDays, inviteeIds }));
       if (!result.ok) {
         setError(result.error);
         return;

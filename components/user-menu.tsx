@@ -42,6 +42,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { attempt } from "@/lib/attempt";
 import type { CurrentUser } from "@/lib/session";
 import { getAppliedTheme, setTheme, subscribeToTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -136,7 +137,7 @@ export function AppAccountMenu({ user, variant = "sidebar", devAccounts = [] }: 
 
   function lock() {
     startLock(async () => {
-      const result = await lockApp();
+      const result = await attempt(() => lockApp());
       // Success redirects home. No PIN yet: close the menu, create one, then lock.
       if (result?.needsPin) {
         setMenuOpen(false);

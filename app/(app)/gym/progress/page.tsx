@@ -40,7 +40,7 @@ async function ProgressContent() {
 
   const monday = startOfWeek(viewer.today);
   const total = weeks.reduce((sum, week) => sum + week.workouts, 0);
-  const minutes = Math.round(weeks.reduce((sum, week) => sum + week.seconds, 0) / 60);
+  const minutes = Math.ceil(weeks.reduce((sum, week) => sum + week.seconds, 0) / 60);
   const best = bestWeekStreak(weeks);
   const badges = gymAchievements({ workouts: total, minutes, bestWeekStreak: best, plansFinished, history });
   const points = Array.from({ length: 12 }, (_, index): GymWeekPoint => {

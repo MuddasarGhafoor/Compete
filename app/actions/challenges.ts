@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { isHabitIconName } from "@/components/habit-icon";
 import type { ChallengeKind } from "@/lib/data/challenges";
@@ -67,8 +66,10 @@ export async function respondToInvite(challengeId: string, accept: boolean): Pro
   const viewer = await getViewer();
   const invite = await prisma.challengeParticipant.findFirst({
     where: { challengeId, userId: viewer.id, status: "INVITED" },
+    include: { challenge: { select: { endDate: true } } },
   });
   if (!invite) return fail("That invite is no longer available.");
+  if (accept && fromDbDate(invite.challenge.endDate) < viewer.today) return fail("That challenge is already over.");
 
   if (accept) {
     await prisma.challengeParticipant.update({
@@ -110,6 +111,7 @@ export async function toggleChallengeCheckIn(challengeId: string, day: string): 
   return ok();
 }
 
+/** The page goes to the list afterwards: this one no longer exists for them. */
 export async function leaveChallenge(challengeId: string): Promise<ActionResult> {
   const viewer = await getViewer();
   const challenge = await prisma.challenge.findUnique({ where: { id: challengeId }, select: { creatorId: true } });
@@ -118,8 +120,7 @@ export async function leaveChallenge(challengeId: string): Promise<ActionResult>
 
   await prisma.challengeCheckIn.deleteMany({ where: { challengeId, userId: viewer.id } });
   await prisma.challengeParticipant.deleteMany({ where: { challengeId, userId: viewer.id } });
-  refresh();
-  redirect("/challenges");
+  return ok("You left the challenge");
 }
 
 export async function deleteChallenge(challengeId: string): Promise<ActionResult> {
@@ -128,5 +129,5 @@ export async function deleteChallenge(challengeId: string): Promise<ActionResult
   if (!challenge) return fail("Only the creator can delete a challenge.");
 
   await prisma.challenge.delete({ where: { id: challengeId } });
-  redirect("/challenges");
+  return ok("Challenge deleted");
 }

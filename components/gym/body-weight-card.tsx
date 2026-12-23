@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { attempt } from "@/lib/attempt";
 import { formatDay, type DateStr } from "@/lib/dates";
 import { fromKg, type Units } from "@/lib/gym/units";
 import type { ActionResult } from "@/lib/validation";
@@ -42,7 +43,7 @@ export function BodyWeightCard({
 
   const run = (action: () => Promise<ActionResult>) =>
     startTransition(async () => {
-      const result = await action();
+      const result = await attempt(action);
       if (!result.ok) return void toast.error(result.error);
       toast.success(result.message);
       setText("");
