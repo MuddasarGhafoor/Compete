@@ -140,46 +140,51 @@
   --scrollbar-thumb-hover: oklch(0.7 0.01 75 / 45%);
 }
 
-/* Exercise figures (components/gym/exercise-figure.tsx). Their clothes and hair differ. */
+/* Exercise figures (components/gym/exercise-figure.tsx). "far" = the arm and leg on the other side of the body. */
 :root {
   --figure-skin: #c68f69;
   --figure-skin-far: #ad7955;
   --figure-hair: #3a2a22;
-  --figure-prop: #b98a55;
-  --figure-prop-dark: #7b7268;
+  --figure-face: #3a2a22;
+  --figure-shoe: #fbf9f5;
+  --figure-shoe-far: #d3ccbf;
+  --figure-muscle: #e5603f;
+  --figure-muscle-far: #bd4a2f;
+  --figure-prop: #c9a273;
+  --figure-prop-dark: #6d655c;
   --figure-band: #cf9440;
-  --figure-floor: oklch(0.5 0.012 65 / 30%);
+  --figure-wall: oklch(0.5 0.012 65 / 16%);
+  --figure-shadow: oklch(0.5 0.012 65 / 16%);
 }
 [data-figure="boy"] {
-  --figure-top: #2f6049;
-  --figure-bottom: #2f3b45;
-  --figure-bottom-far: #222c34;
-  --figure-shoe: #7d8f99;
-  --figure-shoe-far: #66767f;
+  --figure-top: #2f6b50;
+  --figure-top-far: #26573f;
+  --figure-bottom: #34414c;
+  --figure-bottom-far: #28333c;
 }
 [data-figure="girl"] {
-  --figure-top: #cf7f5c;
+  --figure-top: #8f86bd;
+  --figure-top-far: #756ca4;
   --figure-bottom: #3d3a52;
-  --figure-bottom-far: #2d2b3f;
-  --figure-shoe: #9a92b5;
-  --figure-shoe-far: #7f789a;
+  --figure-bottom-far: #302d42;
 }
 .dark {
   --figure-hair: #80604a;
+  --figure-shoe: #ece7dd;
+  --figure-shoe-far: #b9b2a5;
   --figure-prop-dark: #98908a;
+  --figure-wall: oklch(1 0 0 / 9%);
+  --figure-shadow: oklch(0 0 0 / 30%);
 }
 .dark [data-figure="boy"] {
   --figure-top: #4f8f70;
+  --figure-top-far: #3f755b;
   --figure-bottom: #62788a;
   --figure-bottom-far: #4d606f;
-  --figure-shoe: #b4c0c6;
-  --figure-shoe-far: #929fa6;
 }
 .dark [data-figure="girl"] {
   --figure-bottom: #7d77a3;
   --figure-bottom-far: #645f88;
-  --figure-shoe: #c3bcda;
-  --figure-shoe-far: #a099ba;
 }
 
 /* Hide a scrollbar but keep scrolling (e.g. horizontal chip rows). */

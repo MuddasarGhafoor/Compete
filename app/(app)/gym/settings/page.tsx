@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
-import { PageHeader } from "@/components/app/page-header";
 import { PageSkeleton } from "@/components/app/require-session";
+import { GymHeader } from "@/components/gym/gym-header";
 import { GymSettings } from "@/components/gym/gym-settings";
 import { SafetyNote } from "@/components/gym/safety-note";
 import { getViewer } from "@/lib/data/core";
@@ -18,13 +16,7 @@ export const metadata: Metadata = {
 export default function GymSettingsPage() {
   return (
     <div className="space-y-6">
-      <div className="space-y-4">
-        <Link href="/gym" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" />
-          Gym
-        </Link>
-        <PageHeader title="Gym settings" description="Change one answer without going through the others." />
-      </div>
+      <GymHeader active={null} />
       <Suspense fallback={<PageSkeleton />}>
         <SettingsContent />
       </Suspense>

@@ -122,8 +122,8 @@ export function HabitFormDialog({ habit, trigger }: HabitFormDialogProps) {
               <FormSection label="Days">
                 <p className="text-sm text-muted-foreground">
                   {describeSchedule(habit.days)}. These follow your gym plans; change them in{" "}
-                  <Link href="/gym/plans" className="font-medium text-foreground underline underline-offset-4">
-                    Plans
+                  <Link href="/gym" className="font-medium text-foreground underline underline-offset-4">
+                    Gym
                   </Link>
                   .
                 </p>

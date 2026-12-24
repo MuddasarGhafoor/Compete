@@ -19,21 +19,21 @@ import { bestWeekStreak, gymAchievements, weekStreak } from "@/lib/gym/progress"
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Gym progress",
+  title: "Gym history",
 };
 
-export default function GymProgressPage() {
+export default function GymHistoryPage() {
   return (
     <div className="space-y-6">
-      <GymHeader active="progress" />
+      <GymHeader active="history" />
       <Suspense fallback={<PageSkeleton />}>
-        <ProgressContent />
+        <HistoryContent />
       </Suspense>
     </div>
   );
 }
 
-async function ProgressContent() {
+async function HistoryContent() {
   const viewer = await getViewer();
   const { setup, plans, weeks, workouts, history, weights, plansFinished } = await getGymProgress(viewer);
   if (!setup) redirect("/gym");

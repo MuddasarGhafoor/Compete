@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
-import { ArrowLeft, Search, SearchX } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { ExerciseDialog } from "@/components/gym/exercise-dialog";
 import { ExerciseFigure } from "@/components/gym/exercise-figure";
+import { GymPath } from "@/components/gym/gym-header";
 import { LevelBars } from "@/components/gym/setup-questions";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -97,12 +98,9 @@ export function ExerciseLibrary({ area, figure, level, gear, units, history }: L
   return (
     <div className="space-y-6">
       {area && (
-        <div>
-          <Link href="/gym/exercises" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" />
-            All body parts
-          </Link>
-          <h2 className="mt-3 text-xl font-semibold tracking-tight">{name}</h2>
+        <div className="space-y-3">
+          <GymPath href="/gym/explore" parent="Explore" current={name!} />
+          <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
         </div>
       )}
 
@@ -139,7 +137,7 @@ export function ExerciseLibrary({ area, figure, level, gear, units, history }: L
           {areas.map((item) => (
             <Link
               key={item.id}
-              href={`/gym/exercises?part=${item.id}`}
+              href={`/gym/explore?part=${item.id}`}
               className="overflow-hidden rounded-xl border bg-card transition-shadow outline-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <span className="block bg-secondary p-3">

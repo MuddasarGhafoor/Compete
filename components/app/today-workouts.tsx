@@ -15,13 +15,13 @@ export function TodayWorkouts({ plans }: { plans: MyPlan[] }) {
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
             <Dumbbell className="size-4.5" />
           </span>
-          <Link href={`/gym/${plan.id}/${next.number}`} className="min-w-0 flex-1">
+          <Link href={`/gym?workout=${plan.id}`} className="min-w-0 flex-1">
             <span className="block truncate font-medium">{plan.name}</span>
             <span className="block truncate text-sm text-muted-foreground">
               {next.title}, about {next.minutes} min
             </span>
           </Link>
-          <Link href={`/gym/${plan.id}/${next.number}?start=1`} className={cn(buttonVariants({ size: "lg" }), "h-10 shrink-0 px-4")}>
+          <Link href={`/gym?start=${plan.id}`} className={cn(buttonVariants({ size: "lg" }), "h-10 shrink-0 px-4")}>
             <Play data-icon="inline-start" />
             Start
           </Link>

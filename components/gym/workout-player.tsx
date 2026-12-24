@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { Check, CircleCheckBig, Loader2, Minus, Pause, Play, Plus, SkipBack, SkipForward, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
 import { finishWorkout } from "@/app/actions/gym";
@@ -10,7 +9,7 @@ import { ExerciseFigure } from "@/components/gym/exercise-figure";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { plural } from "@/lib/format";
-import { describeAmount, type WorkoutItem } from "@/lib/gym/plans";
+import { describeAmount, type Workout, type WorkoutItem } from "@/lib/gym/plans";
 import type { ExerciseHistory } from "@/lib/gym/progress";
 import type { Figure } from "@/lib/gym/rig";
 import { formatWeight, fromKg, toKg, type Units } from "@/lib/gym/units";
@@ -32,7 +31,7 @@ function toSteps(items: WorkoutItem[]): Step[] {
 }
 
 /** Saved in the browser after every set, so closing the page doesn't lose the workout. */
-type Saved = {
+export type Session = {
   id: string;
   today: string;
   step: number;
@@ -44,7 +43,7 @@ type Saved = {
 };
 
 /** The sets someone did of each exercise. Both sides of a timed set make one result: the shorter side. */
-function toResults(items: WorkoutItem[], steps: Step[], { log, weights }: Pick<Saved, "log" | "weights">) {
+function toResults(items: WorkoutItem[], steps: Step[], { log, weights }: Pick<Session, "log" | "weights">) {
   return items.flatMap(({ exercise, sets }, item) => {
     const done = Array.from({ length: sets }, (_, index) => {
       const values = steps.flatMap((step, at) => (step.item === item && step.set === index + 1 && log[at] ? [log[at]] : []));
@@ -54,7 +53,6 @@ function toResults(items: WorkoutItem[], steps: Step[], { log, weights }: Pick<S
   });
 }
 
-const noSubscription = () => () => {};
 function readSaved(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -62,7 +60,7 @@ function readSaved(key: string): string | null {
     return null;
   }
 }
-function writeSaved(key: string, value: Saved | null) {
+function writeSaved(key: string, value: Session | null) {
   try {
     if (value) localStorage.setItem(key, JSON.stringify(value));
     else localStorage.removeItem(key);
@@ -70,104 +68,61 @@ function writeSaved(key: string, value: Saved | null) {
     // Private windows may refuse; the workout still works.
   }
 }
-function parseSaved(raw: string | null, today: string, steps: number): Saved | null {
+function parseSaved(raw: string | null, today: string, steps: number): Session | null {
   if (!raw) return null;
   try {
-    const saved = JSON.parse(raw) as Saved;
+    const saved = JSON.parse(raw) as Session;
     return saved.today === today && saved.step > 0 && saved.step < steps && Array.isArray(saved.log) && saved.weights ? saved : null;
   } catch {
     return null;
   }
 }
 
-type WorkoutPlayerProps = {
+const storageKey = (planRowId: string, number: number) => `compete-gym-${planRowId}-${number}`;
+
+/** Today's half-done workout, if there is one. */
+export const readSession = (planRowId: string, { number, items }: Workout, today: string): Session | null =>
+  parseSaved(readSaved(storageKey(planRowId, number)), today, toSteps(items).length);
+
+/** A fresh start, with the dumbbells of last time. */
+export function newSession({ items }: Workout, today: string, history: ExerciseHistory[]): Session {
+  const mine = history.filter((entry) => items.some((item) => item.exercise.id === entry.exercise));
+  const weights = Object.fromEntries(mine.flatMap((item) => (item.lastWeight ? [[item.exercise, item.lastWeight]] : [])));
+  return { id: crypto.randomUUID(), today, step: 0, seconds: 0, log: [], weights };
+}
+
+type PlayerProps = {
   planId: string;
   planName: string;
   /** Changes when the plan is started again, so an old half-done workout isn't picked up */
   planRowId: string;
-  number: number;
+  workout: Workout;
   /** Workouts in the whole plan */
   total: number;
-  title: string;
-  items: WorkoutItem[];
   figure: Figure;
-  today: string;
   units: Units;
-  /** Earlier results of the exercises in this workout */
   history: ExerciseHistory[];
-  /** Came here with the Start button on the Gym page: open right away */
-  autoStart: boolean;
-  label: string;
+  session: Session;
+  onClose: (finished: boolean) => void;
 };
 
-export function WorkoutPlayer(props: WorkoutPlayerProps) {
-  const { planRowId, number, items, today, history, autoStart, label } = props;
-  const key = `compete-gym-${planRowId}-${number}`;
-  const [session, setSession] = useState<Saved | null>(null);
-  const [open, setOpen] = useState(false);
-  const raw = useSyncExternalStore(noSubscription, () => readSaved(key), () => null);
-  const saved = parseSaved(raw, today, toSteps(items).length);
-
-  const start = (from: Saved | null) => {
-    const weights = Object.fromEntries(history.flatMap((item) => (item.lastWeight ? [[item.exercise, item.lastWeight]] : [])));
-    setSession(from ?? { id: crypto.randomUUID(), today, step: 0, seconds: 0, log: [], weights });
-    setOpen(true);
-  };
-
-  const startFromLink = useEffectEvent(() => {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("start")) return;
-    // Reloading or coming back later shouldn't start it again.
-    url.searchParams.delete("start");
-    window.history.replaceState(null, "", url);
-    start(parseSaved(readSaved(key), today, toSteps(items).length));
-  });
-  useEffect(() => {
-    if (!autoStart) return;
-    const timer = setTimeout(() => startFromLink());
-    return () => clearTimeout(timer);
-  }, [autoStart]);
-
+/** The guided workout, over the whole screen. */
+export function WorkoutPlayer({ open, ...props }: PlayerProps & { open: boolean }) {
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        <Button size="lg" className="h-11 px-6" onClick={() => start(saved)}>
-          <Play data-icon="inline-start" />
-          {saved ? "Continue workout" : label}
-        </Button>
-        {saved && (
-          <Button size="lg" variant="outline" className="h-11 px-4" onClick={() => start(null)}>
-            Start over
-          </Button>
-        )}
-      </div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          showCloseButton={false}
-          className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none bg-background p-0 ring-0 sm:max-w-none"
-        >
-          {session && <Player key={session.id} {...props} storageKey={key} from={session} onClose={() => setOpen(false)} />}
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={open} onOpenChange={(next) => !next && props.onClose(false)}>
+      <DialogContent
+        showCloseButton={false}
+        className="top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none bg-background p-0 ring-0 sm:max-w-none"
+      >
+        <Player key={props.session.id} {...props} />
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function Player({
-  planId,
-  planName,
-  number,
-  total,
-  title,
-  items,
-  figure,
-  today,
-  units,
-  history,
-  storageKey,
-  from,
-  onClose,
-}: WorkoutPlayerProps & { storageKey: string; from: Saved; onClose: () => void }) {
+function Player({ planId, planName, planRowId, workout, total, figure, units, history, session: from, onClose }: PlayerProps) {
+  const { number, title, items } = workout;
+  const key = storageKey(planRowId, number);
   const steps = toSteps(items);
   const [index, setIndex] = useState(from.step);
   // Every workout begins with a few seconds to get ready.
@@ -220,7 +175,7 @@ function Player({
           results: toResults(items, steps, { log: finished, weights }),
         });
         if (!answer.ok) toast.error(answer.error);
-        else writeSaved(storageKey, null);
+        else writeSaved(key, null);
         setResult(answer.ok ? "saved" : "failed");
       } catch {
         toast.error("No connection. Try again.");
@@ -241,7 +196,7 @@ function Player({
     }
     setIndex(next);
     setPhase("rest");
-    writeSaved(storageKey, { id: from.id, today, step: next, seconds: Math.round(seconds.current), log: finished, weights });
+    writeSaved(key, { id: from.id, today: from.today, step: next, seconds: Math.round(seconds.current), log: finished, weights });
   };
   const finishStep = (value: number) => {
     navigator.vibrate?.(150);
@@ -304,8 +259,7 @@ function Player({
             size="lg"
             className="mt-8 h-10 px-5"
             disabled={!nothing && result === "saving"}
-            onClick={onClose}
-            {...(!nothing && result === "saved" && { render: <Link href="/gym" />, nativeButton: false })}
+            onClick={() => onClose(!nothing)}
           >
             {!nothing && result === "saving" && <Loader2 className="animate-spin" data-icon="inline-start" />}
             {nothing ? "Close" : result === "saving" ? "Saving" : "Finish"}
@@ -334,7 +288,7 @@ function Player({
               {partName} · exercise {step.item + 1} of {items.length}
             </DialogDescription>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Stop for now (your place is kept)">
+          <Button variant="ghost" size="icon" onClick={() => onClose(false)} aria-label="Stop for now (your place is kept)">
             <X />
           </Button>
         </div>

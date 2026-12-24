@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { attempt } from "@/lib/attempt";
+import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/validation";
 
 type PlanProps = PlanFormProps & { value: PlanFormValue };
@@ -71,12 +72,17 @@ export function FirstPlanForm({ plan, others, value: initial }: PlanProps) {
 }
 
 /** "Start" on a plan's page: asks for the days and the level first. */
-export function StartPlanDialog({ label = "Start this plan", again = false, ...props }: PlanProps & { label?: string; again?: boolean }) {
+export function StartPlanDialog({
+  label = "Start this plan",
+  again = false,
+  className,
+  ...props
+}: PlanProps & { label?: string; again?: boolean; className?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="lg" className="h-11 px-6" />}>
+      <DialogTrigger render={<Button size="lg" className={cn("h-11 px-6", className)} />}>
         {again ? <RotateCcw data-icon="inline-start" /> : <Play data-icon="inline-start" />}
         {label}
       </DialogTrigger>

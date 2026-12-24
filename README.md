@@ -56,12 +56,13 @@ Most habit trackers are solo. **Compete** adds a little friendly pressure: you t
 
 ### Home gym
 
-- Opens on today: the week, the workout that's due and one Start button. Plans, progress and exercises have their own tabs.
+- Three tabs, the same on every gym page: Train (today's workout and your plans), Explore (plans and exercises) and History (results).
+- Each plan shows its workouts as numbered days. Tap one and its exercises slide up in a panel, with the Start button.
 - Setup asks four short questions, one at a time, and suggests a plan. Each answer can be changed by itself later.
 - Eight 4-week plans (full body, chest, arms and shoulders, abs, back, legs, glutes, stretching). Do up to four at once and pick the weekdays for each; it says when two of them leave no rest.
 - Six levels from Starter to Beast, each saying who it's for, plus a three-question check that suggests one.
 - Different figures and exercise mixes for boys and girls. Every exercise stays open to everyone.
-- 169 exercises with a moving figure and steps, by body part, with what suits you first. The figures are drawn in code, so there are no image or video files.
+- 169 exercises with a moving figure and steps, by body part, with what suits you first. The figures move on a 3D skeleton with the trained muscles in color, all drawn in code, so there are no image or video files.
 - Works without equipment, or with a chair, a wall, dumbbells and resistance bands.
 - Guided workout: sets, timers, rests, next up, how many you really did and your dumbbell weight. It remembers your place if you close it.
 - Progress: personal bests, a calendar (trained, planned, missed), minutes per week, a week streak, achievements and private body weight.
@@ -105,11 +106,10 @@ Scores, streaks and achievements are computed from check-ins, never stored. All 
 | `/forgot-password`, `/reset-password` | Ask for a reset link by email, and choose a new password |
 | `/today` | Check-ins for today or yesterday, stat tiles, week strip, mini leaderboard, challenge check-ins and friends' activity |
 | `/habits` | Habit list with history dots, streaks and completion rate |
-| `/gym` | First-visit setup, then today's workout and the week |
-| `/gym/plans`, `/gym/[plan]` | Your plans and all others, and one plan's workouts week by week |
-| `/gym/[plan]/[workout]` | A workout's exercises and the guided workout |
-| `/gym/progress` | Calendar, personal bests, body weight, achievements |
-| `/gym/exercises` | All exercises by body part, with search |
+| `/gym` | First-visit setup, then today's workout, the week and your plans |
+| `/gym/explore` | All plans, and all exercises by body part with search |
+| `/gym/[plan]` | A look at a plan before starting it |
+| `/gym/history` | Calendar, personal bests, body weight, achievements |
 | `/gym/settings` | Every setup answer, units, sharing and the Workout habit |
 | `/progress` | Charts, heatmap, achievements and per-habit stats |
 | `/leaderboard` | This week's and last week's standings for habits or gym, with a comparison chart |

@@ -34,9 +34,20 @@ export function ExerciseFigure({ motion, figure, label, paused = false, still = 
     const svg = svgRef.current;
     if (!svg) return;
     const paths = svg.querySelectorAll("path");
+    const painted: string[] = [];
     const draw = (time: number) => {
       const shapes = drawPose(motion, figure, poseAt(motion, time));
-      paths.forEach((path, index) => shapes[index] && path.setAttribute("d", shapes[index].d));
+      paths.forEach((path, index) => {
+        const shape = shapes[index];
+        if (!shape) return;
+        path.setAttribute("d", shape.d);
+        // An arm that moves in front of the body changes places with it, so the colors change too.
+        if (painted[index] === shape.color) return;
+        painted[index] = shape.color;
+        path.style.fill = shape.line ? "none" : `var(--figure-${shape.color})`;
+        path.style.stroke = shape.line ? `var(--figure-${shape.color})` : "none";
+        path.style.strokeWidth = String(shape.line ?? 0);
+      });
     };
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

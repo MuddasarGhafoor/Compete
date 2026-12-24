@@ -145,7 +145,7 @@ export function getExerciseHistory(userId: string): Promise<ExerciseHistory[]> {
     order by max(at) desc`;
 }
 
-/** Everything on the Progress tab. */
+/** Everything on the History tab. */
 export async function getGymProgress(viewer: Viewer) {
   const [gym, weeks, workouts, history, weights, plansFinished] = await Promise.all([
     getMyGym(viewer),
