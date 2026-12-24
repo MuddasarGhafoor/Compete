@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CalendarCheck, PartyPopper, Plus, Sofa } from "lucide-react";
 import { PageSkeleton } from "@/components/app/require-session";
+import { BodyPicture } from "@/components/gym/body-picture";
 import { ExerciseFigure } from "@/components/gym/exercise-figure";
 import { GymHeader } from "@/components/gym/gym-header";
 import { GymWeekStrip } from "@/components/gym/gym-week-strip";
@@ -17,7 +18,6 @@ import { getViewer } from "@/lib/data/core";
 import { getExerciseHistory, getMyGym, getWorkoutsSince, otherPlans, type GymSetup, type MyPlan } from "@/lib/data/gym";
 import { addDays, describeSchedule, formatDay, startOfWeek } from "@/lib/dates";
 import { plural } from "@/lib/format";
-import { getExercise } from "@/lib/gym/exercises";
 import { getGoal } from "@/lib/gym/goals";
 import { getLevel } from "@/lib/gym/levels";
 import { setupPictures } from "@/lib/gym/pictures";
@@ -249,7 +249,7 @@ function PlanCard({ item, plans, figure }: { item: MyPlan; plans: MyPlan[]; figu
       <CardContent className="space-y-5">
         <div className="flex items-center gap-4">
           <div className="h-16 w-20 shrink-0 rounded-lg bg-secondary p-1">
-            <ExerciseFigure motion={getExercise(plan.cover[figure])!.motion} figure={figure} still />
+            <BodyPicture show={plan.cover} figure={figure} />
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-semibold">{plan.name}</h3>
@@ -290,7 +290,7 @@ function FirstPlan({ setup }: { setup: GymSetup }) {
       <Card className="mx-auto w-full max-w-3xl gap-0 overflow-hidden py-0">
         <div className="flex items-center gap-4 bg-secondary p-4 sm:gap-6 sm:p-6">
           <div className="size-28 shrink-0 sm:size-36">
-            <ExerciseFigure motion={getExercise(plan.cover[setup.figure])!.motion} figure={setup.figure} />
+            <BodyPicture show={plan.cover} figure={setup.figure} />
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Our suggestion for you</p>

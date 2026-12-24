@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { Search, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
+import { BodyPicture } from "@/components/gym/body-picture";
 import { ExerciseDialog } from "@/components/gym/exercise-dialog";
 import { ExerciseFigure } from "@/components/gym/exercise-figure";
 import { GymPath } from "@/components/gym/gym-header";
@@ -17,17 +18,6 @@ import type { ExerciseHistory } from "@/lib/gym/progress";
 import type { Figure } from "@/lib/gym/rig";
 import type { Units } from "@/lib/gym/units";
 
-const covers: Record<Area, string> = {
-  chest: "push-up",
-  arms: "biceps-curl",
-  shoulders: "lateral-raise",
-  back: "bird-dog",
-  abs: "crunch",
-  legs: "squat",
-  glutes: "glute-bridge",
-  cardio: "jumping-jack",
-  stretch: "side-bend",
-};
 const gearItems = [
   { value: "all", label: "Any equipment" },
   { value: "none", label: "No equipment" },
@@ -141,7 +131,7 @@ export function ExerciseLibrary({ area, figure, level, gear, units, history }: L
               className="overflow-hidden rounded-xl border bg-card transition-shadow outline-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <span className="block bg-secondary p-3">
-                <ExerciseFigure motion={getExercise(covers[item.id])!.motion} figure={figure} still className="h-28 sm:h-40" />
+                <BodyPicture show={item.id} figure={figure} className="h-28 sm:h-40" />
               </span>
               <span className="block p-3 sm:p-4">
                 <span className="block font-medium">{item.name}</span>

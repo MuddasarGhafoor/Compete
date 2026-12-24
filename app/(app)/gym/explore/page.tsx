@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/app/require-session";
-import { ExerciseFigure } from "@/components/gym/exercise-figure";
+import { BodyPicture } from "@/components/gym/body-picture";
 import { ExerciseLibrary } from "@/components/gym/exercise-library";
 import { GymHeader } from "@/components/gym/gym-header";
 import { SafetyNote } from "@/components/gym/safety-note";
 import { Badge } from "@/components/ui/badge";
 import { getViewer } from "@/lib/data/core";
 import { getExerciseHistory, getMyGym, type GymSetup, type MyPlan } from "@/lib/data/gym";
-import { areas, getExercise } from "@/lib/gym/exercises";
+import { areas } from "@/lib/gym/exercises";
 import { getGoal } from "@/lib/gym/goals";
 import { plansFor } from "@/lib/gym/plans";
 
@@ -74,7 +74,7 @@ function Plans({ setup, mine }: { setup: GymSetup; mine: MyPlan[] }) {
               className="flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-shadow outline-none hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <span className="block bg-secondary p-2">
-                <ExerciseFigure motion={getExercise(plan.cover[figure])!.motion} figure={figure} still className="h-28 sm:h-36" />
+                <BodyPicture show={plan.cover} figure={figure} className="h-28 sm:h-36" />
               </span>
               <span className="flex flex-1 flex-col items-start gap-1 p-3 sm:p-4">
                 <span className="font-medium">{plan.name}</span>

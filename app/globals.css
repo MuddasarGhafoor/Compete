@@ -6,6 +6,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  --animate-muscle-glow: muscle-glow 2.4s ease-in-out infinite;
+  @keyframes muscle-glow {
+    50% {
+      opacity: 0.65;
+    }
+  }
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -138,6 +144,17 @@
   --sidebar-ring: oklch(0.6 0.07 158);
   --scrollbar-thumb: oklch(0.7 0.01 75 / 25%);
   --scrollbar-thumb-hover: oklch(0.7 0.01 75 / 45%);
+}
+
+/* Body pictures on the plan and body part cards (components/gym/body-picture.tsx): the grey body under the muscles. */
+.body-map {
+  --map-body: #d2cbc0;
+  --map-skin: #dad4ca;
+  --map-hair: var(--figure-hair);
+}
+.dark .body-map {
+  --map-body: #5a534b;
+  --map-skin: #4d4740;
 }
 
 /* Exercise figures (components/gym/exercise-figure.tsx). "far" = the arm and leg on the other side of the body. */

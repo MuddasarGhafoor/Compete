@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/app/require-session";
-import { ExerciseFigure } from "@/components/gym/exercise-figure";
+import { BodyPicture } from "@/components/gym/body-picture";
 import { GymHeader, GymPath } from "@/components/gym/gym-header";
 import { StartPlanDialog } from "@/components/gym/plan-actions";
 import { PlanWeeks } from "@/components/gym/plan-weeks";
@@ -11,7 +11,6 @@ import { WorkoutPanels } from "@/components/gym/workout-panel";
 import { Card, CardContent } from "@/components/ui/card";
 import { getViewer } from "@/lib/data/core";
 import { getExerciseHistory, getMyGym, otherPlans } from "@/lib/data/gym";
-import { getExercise } from "@/lib/gym/exercises";
 import { getLevel } from "@/lib/gym/levels";
 import { averageMinutes, getPlan, planWorkouts } from "@/lib/gym/plans";
 import { PLAN_WEEKS, suggestDays } from "@/lib/gym/schedule";
@@ -50,7 +49,7 @@ async function PlanContent({ params }: Pick<PageProps<"/gym/[plan]">, "params">)
       <Card className="gap-0 overflow-hidden py-0">
         <div className="grid sm:grid-cols-[18rem_1fr]">
           <div className="bg-secondary p-4">
-            <ExerciseFigure motion={getExercise(plan.cover[figure])!.motion} figure={figure} className="h-44 sm:h-56" />
+            <BodyPicture show={plan.cover} figure={figure} className="h-44 sm:h-56" />
           </div>
           <div className="flex flex-col justify-center gap-4 p-5 sm:p-6">
             <div>

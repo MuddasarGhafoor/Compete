@@ -1,4 +1,5 @@
 import { joinWords } from "@/lib/format";
+import type { BodyPictureId } from "./body";
 import { areas, exercises, getExercise, type Area, type Exercise, type LevelNumber } from "./exercises";
 import { getLevel } from "./levels";
 import type { Figure } from "./rig";
@@ -19,8 +20,8 @@ export type Plan = {
   id: PlanId;
   name: string;
   description: string;
-  /** Exercise shown on the plan's card */
-  cover: Record<Figure, string>;
+  /** Picture on the plan's card */
+  cover: BodyPictureId;
   /** Areas per workout, most important first (higher levels use more of the list) */
   mix: Record<Figure, Mix>;
 };
@@ -32,7 +33,7 @@ export const plans: Plan[] = [
     id: "full-body",
     name: "Full body",
     description: "Everything, one half of the body at a time. The best place to start.",
-    cover: { boy: "push-up", girl: "squat" },
+    cover: "full-body",
     mix: {
       boy: { main: list("chest back arms abs shoulders chest cardio"), other: list("legs abs glutes cardio legs abs legs") },
       girl: { main: list("glutes legs abs glutes cardio legs glutes"), other: list("back arms abs chest shoulders cardio back") },
@@ -42,7 +43,7 @@ export const plans: Plan[] = [
     id: "chest",
     name: "Chest",
     description: "Push-ups in every form, from the wall to one arm.",
-    cover: { boy: "push-up", girl: "knee-push-up" },
+    cover: "chest",
     mix: {
       boy: { main: list("chest chest arms chest shoulders chest chest"), other: list("legs back abs cardio legs back abs") },
       girl: { main: list("chest arms chest shoulders chest arms chest"), other: list("glutes back abs legs cardio back glutes") },
@@ -52,7 +53,7 @@ export const plans: Plan[] = [
     id: "arms",
     name: "Arms and shoulders",
     description: "The front and back of your arms, and round shoulders.",
-    cover: { boy: "chair-dip", girl: "air-press" },
+    cover: "arms-shoulders",
     mix: {
       boy: { main: list("arms shoulders arms chest arms shoulders arms"), other: list("legs abs back cardio legs abs legs") },
       girl: { main: list("arms shoulders arms shoulders arms arms shoulders"), other: list("glutes abs legs back cardio glutes abs") },
@@ -62,7 +63,7 @@ export const plans: Plan[] = [
     id: "abs",
     name: "Abs",
     description: "Upper and lower stomach, waist and a steady core.",
-    cover: { boy: "leg-raise", girl: "bicycle-crunch" },
+    cover: "abs",
     mix: {
       boy: { main: list("abs abs abs cardio abs abs abs"), other: list("chest legs back arms legs cardio chest") },
       girl: { main: list("abs abs abs cardio abs abs abs"), other: list("glutes back legs arms glutes cardio legs") },
@@ -72,7 +73,7 @@ export const plans: Plan[] = [
     id: "back",
     name: "Back and posture",
     description: "For long days of sitting: a stronger back and a straighter stand.",
-    cover: { boy: "superman", girl: "bird-dog" },
+    cover: "back",
     mix: {
       boy: { main: list("back back abs back back shoulders back"), other: list("legs chest abs cardio legs arms chest") },
       girl: { main: list("back back glutes back abs back back"), other: list("legs arms abs cardio legs chest arms") },
@@ -82,7 +83,7 @@ export const plans: Plan[] = [
     id: "legs",
     name: "Legs",
     description: "Squats, lunges and calves for strong, steady legs.",
-    cover: { boy: "squat", girl: "forward-lunge" },
+    cover: "legs",
     mix: {
       boy: { main: list("legs legs glutes legs cardio legs legs"), other: list("chest back abs arms shoulders abs chest") },
       girl: { main: list("legs glutes legs legs glutes cardio legs"), other: list("back arms abs chest shoulders abs back") },
@@ -92,7 +93,7 @@ export const plans: Plan[] = [
     id: "glutes",
     name: "Glutes and hips",
     description: "Bridges, kicks and lunges for the muscles you sit on.",
-    cover: { boy: "glute-bridge", girl: "glute-bridge" },
+    cover: "glutes",
     mix: {
       boy: { main: list("glutes glutes legs glutes glutes cardio glutes"), other: list("chest back abs arms abs shoulders chest") },
       girl: { main: list("glutes glutes legs glutes glutes legs glutes"), other: list("back abs arms chest abs shoulders back") },
@@ -102,7 +103,7 @@ export const plans: Plan[] = [
     id: "stretch",
     name: "Stretch and relax",
     description: "A calm routine for almost every day. No strength needed.",
-    cover: { boy: "side-bend", girl: "downward-dog" },
+    cover: "stretch",
     mix: {
       boy: { main: list("stretch stretch stretch stretch stretch stretch stretch"), other: [] },
       girl: { main: list("stretch stretch stretch stretch stretch stretch stretch"), other: [] },
