@@ -58,8 +58,8 @@ export const stretch = (r: M3, u: V, k: number): M3 => { const f = (e: V) => add
  * Two bones from `a` toward `b`: the joint between them, and where the end lands. The last bit before the limb is
  * fully straight goes slower (the bones give a little), so knees and elbows don't snap.
  */
-export function bend(a: V, b: V, first: number, second: number, toward: V): [V, V] {
-  const line = sub(b, a), u = unit(line), whole = first + second, soft = 1.8;
+export function bend(a: V, b: V, first: number, second: number, toward: V, soft = 0.9): [V, V] {
+  const line = sub(b, a), u = unit(line), whole = first + second;
   const d = clamp(len(line), Math.abs(first - second) + 0.3, whole + 0.6);
   const eased = d > whole - soft ? whole - soft * Math.exp(-(d - whole + soft) / soft) : d, k = d / eased;
   const middle = (first * first - second * second + eased * eased) / (2 * eased);

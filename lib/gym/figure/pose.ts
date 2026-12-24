@@ -32,14 +32,15 @@ function inSpace(motion: Motion, figure: Figure, pose: Pose): Body {
   const near = (p: Point, side: number): V => [p[0], FLOOR - p[1], p[2] ?? side];
   const far = (p: Point, side: number): V => [p[0], FLOOR - p[1], -(p[2] ?? side)];
   const hands = shoulders[figure] + 1.5, feet = 8.4;
+  const up: V = [s, c, 0], roll = rad(pose.r ?? 0);
   return {
-    hip: near(pose.h, 0), up: [s, c, 0], front: [c, -s, 0], out: [0, 0, 1],
+    hip: near(pose.h, 0), up, front: spin([c, -s, 0], up, roll), out: spin([0, 0, 1], up, roll),
     hands: [near(pose.a, hands), far(pose.b ?? pose.a, hands)],
     feet: [near(pose.f, feet), far(pose.g ?? pose.f, feet)],
   };
 }
 
-type Values = "l" | "k" | "c" | "w" | "t" | "u" | "n" | "m" | "e" | "o";
+type Values = "l" | "k" | "c" | "w" | "r" | "t" | "u" | "n" | "m" | "e" | "o";
 const valueOf = (pose: Pose, key: Values): number =>
   key === "u" ? (pose.u ?? pose.t ?? 0) : key === "m" ? (pose.m ?? pose.n ?? 0) : key === "e" ? (pose.e ?? 1) : key === "o" ? (pose.o ?? pose.e ?? 1) : (pose[key] ?? 0);
 
@@ -79,11 +80,11 @@ export function stillTime({ frames, seconds, still }: Motion): number {
 }
 
 /** Moves a hand or foot between two poses on a curve around its shoulder or hip, so straight stays straight. */
-function swing(from: V, to: V, roots: [V, V, V], t: number, front: V, side: number, view: "side" | "front", step: number): V {
+function swing(from: V, to: V, roots: [V, V, V], t: number, front: V, side: number, view: "side" | "front", /** How high a step along the floor goes; null = no step */ step: number | null): V {
   const straight = mixV(from, to, t), distance = len(sub(to, from));
   if (distance < 6) return straight;
   // Steps along the floor are lifted.
-  if (from[1] < 31 && to[1] < 31 && Math.min(from[1], to[1]) < 21) return add(straight, [0, 1, 0], step);
+  if (step !== null && from[1] < 31 && to[1] < 31 && Math.min(from[1], to[1]) < 21) return add(straight, [0, 1, 0], step);
   const a = sub(from, roots[0]), b = sub(to, roots[1]), ua = unit(a), ub = unit(b);
   let angle = Math.acos(clamp(dot(ua, ub), -1, 1));
   if (angle < 0.05) return add(roots[2], mixV(a, b, t));
@@ -111,10 +112,11 @@ function swing(from: V, to: V, roots: [V, V, V], t: number, front: V, side: numb
   return add(roots[2], spin(ua, axis, angle * t), mix(len(a), len(b), t));
 }
 
+const kneeOf = (pose: Pose, i: number) => (i ? pose.kg : pose.kf);
 const between = ({ from, curve }: Moment): Pose => {
   const point = (value: (pose: Pose) => Point): Point => [curve((p) => value(p)[0]), curve((p) => value(p)[1])];
   const pose: Pose = { ...from, h: point((p) => p.h) };
-  for (const key of ["l", "k", "c", "w", "t", "u", "n", "m"] as const) pose[key] = curve((p) => valueOf(p, key));
+  for (const key of ["l", "k", "c", "w", "r", "t", "u", "n", "m"] as const) pose[key] = curve((p) => valueOf(p, key));
   return pose;
 };
 
@@ -198,10 +200,29 @@ export function solve(mesh: Mesh, motion: Motion, time: number): Solved {
     !p.via && (part === "feet" ? b.feet[i][1] < 21 && b.hip[1] > 30 && Math.abs(valueOf(p, i ? "u" : "t")) < 85 : holdOf(motion, p, i) === "flat" && b.hands[i][1] < 14);
   // Walking on the spot: while one hand or foot steps forward in the air, the other pushes the floor back.
   const pushes = (part: "hands" | "feet", i: number) => !front && b[part][i][0] - a[part][i][0] < -4 && b[part][1 - i][0] - a[part][1 - i][0] > 4;
-  const stepHeight = (from: V, to: V) => { const d = len(sub(to, from)); return d < 4 ? 0 : Math.min(10, d / 3.5) * Math.sin(Math.PI * clamp(t)) ** 0.6; };
+  /** A straight leg that is lifted swings from the hip and stays straight. */
+  const legLength = len(sub(J.kneeR, J.hipR)) + len(sub(J.ankleR, J.kneeR));
+  const straight = (i: number, onFloor: [boolean, boolean]) => onFloor[0] !== onFloor[1] && [a, b].every((x) => len(sub(x.feet[i], add(x.hip, x.out, (i ? -1 : 1) * 8.4))) > 0.955 * legLength);
+  const stepHeight = (from: V, to: V) => { const d = len(sub(to, from)); return d < 4 ? 0 : Math.min(view === "front" ? 5 : 10, d / 3.5) * Math.sin(Math.PI * clamp(t)) ** 0.6; };
   const [hands, feet] = ([["hands", 44, shoulders[figure]], ["feet", 0, 8.4]] as const).map(([part, height, wide]) =>
-    [0, 1].map((i) => { const side = i ? -1 : 1; const at = moment.flowing ? flow((x) => x[part][i]) : swing(a[part][i], b[part][i], roots(height, side * wide), t, body.front, side, view, pushes(part, i) ? 0 : stepHeight(a[part][i], b[part][i])); return lifted(at, a[part][i], b[part][i], [stands(from, a, part, i as 0 | 1), stands(to, b, part, i as 0 | 1)], part === "feet"); }),
+    [0, 1].map((i) => { const side = i ? -1 : 1, onFloor: [boolean, boolean] = [stands(from, a, part, i as 0 | 1), stands(to, b, part, i as 0 | 1)];
+      if (part === "feet" && !moment.flowing && straight(i, onFloor)) return add(swing(a[part][i], b[part][i], roots(height, side * wide), t, body.front, side, view, null), [0, 1, 0], 3 * Math.sin(Math.PI * clamp(t)) ** 0.6);
+      const at = moment.flowing ? flow((x) => x[part][i]) : swing(a[part][i], b[part][i], roots(height, side * wide), t, body.front, side, view, pushes(part, i) ? 0 : stepHeight(a[part][i], b[part][i])); return lifted(at, a[part][i], b[part][i], onFloor, part === "feet"); }),
   );
+  // A leg with a given knee moves by its hip and knee: the thigh sweeps from one direction to the other, the shin follows.
+  const legs = ([0, 1] as const).map((i) => {
+    if (front || (!kneeOf(from, i) && !kneeOf(to, i))) return null;
+    const side = i ? -1 : 1, thigh = len(sub(J.kneeR, J.hipR)), shin = len(sub(J.ankleR, J.kneeR)), root = (x: Body) => add(x.hip, x.out, side * 8.4);
+    const ways = ([[from, a], [to, b]] as const).map(([p, x]) => {
+      const given = kneeOf(p, i), hip = root(x), line = sub(x.feet[i], hip);
+      const upper = given ? unit(sub([given[0], FLOOR - given[1], side * (given[2] ?? 8.4)], hip)) : unit(sub(bend(hip, x.feet[i], thigh, shin, add(unit([-line[1], line[0], 0]), [0, 0, 1], side * 0.16))[0], hip));
+      return [upper, unit(sub(x.feet[i], add(hip, upper, thigh)))] as const;
+    });
+    const sweep = (p: V, q: V) => turn(mixTurn(same, swingTo(p, q), t), p), high = Math.sin(Math.PI * clamp(t));
+    const upper = unit(add(sweep(ways[0][0], ways[1][0]), [0, 1, 0], 0.3 * high)), lower = sweep(ways[0][1], ways[1][1]);
+    const knee = add(root(body), upper, thigh);
+    return { knee, foot: add(knee, lower, shin), free: mix(kneeOf(from, i) ? 1 : 0, kneeOf(to, i) ? 1 : 0, t) };
+  });
   const out: Record<string, Bone> = {}, points: Record<string, V> = {};
 
   // Trunk: a curve from the hips to the neck. Low hips rest on the floor (the check below lifts them to the right height).
@@ -259,21 +280,26 @@ export function solve(mesh: Mesh, motion: Motion, time: number): Solved {
     const angle = rad((i ? (pose.u ?? pose.t) : pose.t) ?? 0);
     const restFoot = axes([T[0] - A[0], 0, T[2] - A[2]], [0, -1, 0]);
     const out01 = (i ? pose.m : pose.n) ?? 0;
-    let foot = feet[i], knee: V = foot, ankle: V = foot, kneeTo: V = [1, 0, 0];
+    const leg = legs[i], roll = front ? 0 : rad(pose.r ?? 0);
+    let foot = leg?.foot ?? feet[i], knee: V = foot, ankle: V = foot, kneeTo: V = [1, 0, 0];
     for (let round = 0; round < 3; round++) {
       const line = sub(foot, hipAt);
       kneeTo = front
         ? add(body.front, right, side * Math.min(0.9, 0.12 + Math.abs(dot(line, right)) / 38))
-        : add(unit([-line[1], line[0], 0]), [0, 0, 1], side * (0.16 + 2.6 * out01));
-      [knee, ankle] = bend(hipAt, foot, thigh, shin, kneeTo);
+        : leg ? sub(leg.knee, hipAt) : spin(add(unit([-line[1], line[0], 0]), [0, 0, 1], side * (0.16 + 2.6 * out01)), up, roll);
+      [knee, ankle] = bend(hipAt, foot, thigh, shin, kneeTo, 1.4);
       knee = [knee[0], Math.max(knee[1], 5.2), knee[2]];
       const down = unit(sub(ankle, knee));
-      const ahead: V = front ? (lying ? unit(add(body.front, down, 0.6)) : unit([1, 0, side * 0.3])) : unit([Math.cos(angle), -Math.sin(angle), side * 0.14]);
+      const planted: V = front ? (lying ? unit(add(body.front, down, 0.6)) : unit([1, 0, side * 0.3])) : unit([Math.cos(angle), -Math.sin(angle), side * 0.14]);
+      // A foot in the air points a little away from its shin.
+      const ahead = roll ? spin(planted, down, -roll) : leg ? unit(mixV(planted, unit(add(perp(kneeTo, down), down, 0.7)), leg.free)) : planted;
       // The sole is the side away from the shin.
       let sole = front && !lying ? perp([0, -1, 0], ahead) : front ? perp(down, ahead) : unit([-Math.sin(angle), -Math.cos(angle), 0]);
+      if (roll) sole = spin(sole, down, -roll);
+      if (leg) sole = unit(mixV(sole, down, leg.free));
       sole = perp(sole, ahead);
       // Knees out with the soles together
-      if (out01) sole = spin(sole, ahead, side * out01 * rad(78) * clamp(1 - Math.abs(angle)) * (dot(cross(ahead, sole), [0, 0, 1]) > 0 ? 1 : -1));
+      if (out01 > 0.6) sole = spin(sole, ahead, side * out01 * rad(78) * clamp(1 - Math.abs(angle)) * (dot(cross(ahead, sole), [0, 0, 1]) > 0 ? 1 : -1));
       const r = times(axes(ahead, sole), flip(restFoot));
       out["foot" + S] = pin(r, A, ankle);
       // Toes stay flat on the floor when the heel is up.
@@ -453,7 +479,7 @@ export function moved(mesh: Mesh, bones: Float32Array, i: number): V {
 }
 
 export type Camera = { yaw: number; tilt: number };
-export const cameraOf = (motion: Motion): Camera => ({ yaw: rad(motion.yaw ?? (isFront(motion) ? 74 : 30)), tilt: rad(9) });
+export const cameraOf = (motion: Motion): Camera => ({ yaw: rad(motion.yaw ?? (isFront(motion) ? 74 : 30)), tilt: rad(motion.tilt ?? 9) });
 /** From space to the picture */
 export function project({ yaw, tilt }: Camera, [x, y, z]: V): [number, number] {
   const depth = (x - 100) * Math.sin(yaw) + z * Math.cos(yaw);

@@ -20,6 +20,8 @@ export type Pose = {
   c?: number;
   /** Twist of the chest, in degrees: + = the near shoulder comes forward */
   w?: number;
+  /** Turn of the whole body around its own length (side view), in degrees: + = the near side comes forward, - = it opens up */
+  r?: number;
   /** Near hand (front view: the hand on the left) */
   a: Point;
   /** Far hand (front view: the hand on the right). Same as `a` when left out. */
@@ -28,6 +30,9 @@ export type Pose = {
   f: Point;
   /** Far foot (front view: right foot). Same as `f` when left out. */
   g?: Point;
+  /** Where the near and far knee is, for a leg that swings through the air to the side (side view). Worked out when left out. */
+  kf?: Point;
+  kg?: Point;
   /** Turn of the near and far foot, in degrees (side view only) */
   t?: number;
   u?: number;
@@ -76,6 +81,8 @@ export type Motion = {
   flare?: number;
   /** Turn of the camera, in degrees */
   yaw?: number;
+  /** How far the camera looks down from above, in degrees (9 when left out) */
+  tilt?: number;
   /** How closed or holding hands are turned: in = palms face each other (usual), under = palms up in a curl, over = palms down */
   grip?: "in" | "under" | "over";
   /** Which pose shows the exercise best on a still picture; the second one when left out */
