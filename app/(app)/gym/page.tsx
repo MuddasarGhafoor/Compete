@@ -24,7 +24,7 @@ import { setupPictures } from "@/lib/gym/pictures";
 import { averageMinutes, getPlan, planWorkouts } from "@/lib/gym/plans";
 import { gymCalendar } from "@/lib/gym/progress";
 import { suggestDays } from "@/lib/gym/schedule";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {

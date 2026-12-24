@@ -2,7 +2,7 @@ import { joinWords } from "@/lib/format";
 import type { BodyPictureId } from "./body";
 import { areas, exercises, getExercise, type Area, type Exercise, type LevelNumber } from "./exercises";
 import { getLevel } from "./levels";
-import type { Figure } from "./rig";
+import type { Figure } from "./figure/types";
 import { dayKinds, PLAN_WEEKS, type PlanId } from "./schedule";
 
 /*

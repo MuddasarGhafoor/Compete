@@ -1,11 +1,13 @@
-import type { Pose } from "@/lib/gym/rig";
-import { allFours, but, ex, front, pushDown, pushUp, squatDown, stand, type Exercise } from "./types";
+import type { Pose } from "@/lib/gym/figure/types";
+import { allFours, but, ex, front, jump, onToes, pushDown, pushUp, squatDown, stand, type Exercise } from "./types";
 
 const wide = (change: Partial<Pose> = {}): Pose => front({ h: [100, 91], a: [94, 62], b: [106, 62], f: [62, 150], g: [138, 150], ...change });
-const lungeStart: Pose = { h: [80, 80], l: 2, a: [92, 78], f: [80, 150] };
-const lunge: Pose = { h: [114, 111], l: 2, a: [124, 108], f: [150, 150], g: [78, 142], t: 0, u: 55 };
-const splitUp: Pose = { h: [98, 90], l: 2, a: [108, 88], f: [134, 150], g: [64, 142], u: 55 };
-const splitDown: Pose = { h: [98, 112], l: 2, a: [108, 110], f: [134, 150], g: [62, 142], u: 55 };
+const lungeStart: Pose = { h: [80, 80], l: 2, a: [92, 78], p: "hips", f: [80, 150] };
+const lunge: Pose = { h: [118, 111], l: 2, a: [124, 108], p: "hips", f: [150, 150], g: [88, 142], t: 0, u: 55 };
+/** Between standing and the lunge: the front foot is in the air. */
+const stepping: Pose = { h: [96, 83], l: 2, a: [100, 84], p: "hips", f: [118, 133], t: -8, g: [81.2, 147.4], u: 14, via: true };
+const splitUp: Pose = { h: [98, 90], l: 2, a: [108, 88], p: "hips", f: [134, 150], g: [64, 142], u: 55 };
+const splitDown: Pose = { h: [98, 112], l: 2, a: [108, 110], p: "hips", f: [134, 150], g: [62, 142], u: 55 };
 
 export const legs: Exercise[] = [
   ex("chair-squat", "Chair squat", "legs", 1, "chair", "12", "Front of the legs, glutes",
@@ -16,7 +18,7 @@ export const legs: Exercise[] = [
     [stand(95), { h: [79, 95], l: 24, a: [134, 66], f: [95, 150] }]),
   ex("calf-raise", "Calf raise", "legs", 1, "none", "18", "Calves",
     "Stand tall with your feet a little apart.|Rise onto your toes.|Lower your heels slowly.",
-    [stand(95), stand(95, { h: [98, 71], a: [106, 73], f: [96, 141], t: 48 })], { sec: 2.2 }),
+    [stand(95), stand(95, { h: [100, 72.5], a: [108, 74], f: [101.6, 142.7], t: 48 })], { sec: 2.2 }),
   ex("squat", "Squat", "legs", 2, "none", "14", "Front of the legs, glutes",
     "Stand with your feet as wide as your shoulders.|Push your hips back and bend your knees until your thighs are level.|Push through your heels to stand.",
     [stand(95), squatDown(95)]),
@@ -25,37 +27,37 @@ export const legs: Exercise[] = [
     [{ h: [70, 114], l: 0, a: [96, 106], f: [105, 150] }, { h: [70, 115.5], l: 0, a: [96, 107], f: [105, 150] }], { sec: 4, props: [{ kind: "wall", x: 54 }] }),
   ex("reverse-lunge", "Reverse lunge", "legs", 2, "none", "10", "Legs, glutes",
     "Stand with your hands on your hips.|Step one leg back and lower your knee toward the floor.|Push back to standing and switch legs.",
-    [{ ...lungeStart, h: [116, 80], a: [128, 78], f: [116, 150] }, { h: [82, 111], l: 2, a: [92, 108], f: [116, 150], g: [46, 142], t: 0, u: 55 }], { sec: 3.2 }),
+    [{ ...lungeStart, h: [116, 80], f: [116, 150] }, { h: [103, 83], l: 4, a: [110, 82], p: "hips", f: [116, 150], g: [82, 132], t: 0, u: 40, via: true }, { h: [82, 111], l: 2, a: [92, 108], p: "hips", f: [116, 150], g: [46, 142], t: 0, u: 55 }, { h: [103, 83], l: 4, a: [110, 82], p: "hips", f: [116, 150], g: [82, 132], t: 0, u: 40, via: true }], { sec: 3.8 }),
   ex("forward-lunge", "Forward lunge", "legs", 2, "none", "10", "Legs, glutes",
     "Stand tall.|Take a big step forward and bend both knees.|Push back to the start and switch legs.",
-    [lungeStart, lunge], { sec: 3.2 }),
+    [lungeStart, stepping, lunge, stepping], { sec: 3.8 }),
   ex("split-squat", "Split squat", "legs", 2, "none", "10", "Legs, glutes",
     "Stand with one foot in front and one behind.|Lower straight down until the back knee almost touches the floor.|Come up, then switch legs.",
     [splitUp, splitDown], { sides: true }),
   ex("step-up", "Step-up", "legs", 2, "chair", "10", "Front of the legs, glutes",
     "Put one foot on a low, steady chair or step.|Push through that heel and stand up on it.|Step down slowly, then switch legs.",
-    [{ h: [88, 82], l: 10, a: [98, 84], f: [122, 124], g: [82, 150] }, { h: [122, 56], l: 2, a: [132, 58], f: [122, 124], g: [118, 122] }], { sides: true, props: [{ kind: "chair", x: 104, width: 50, top: 130 }] }),
+    [{ h: [88, 82], l: 10, a: [98, 84], f: [122, 123], g: [82, 150], s: 0.8 }, { h: [99, 75], l: 14, a: [107, 77], f: [122, 123], t: 0, g: [84, 122], u: 34, via: true, s: 0.6 }, { h: [113, 63], l: 9, a: [121, 65], f: [122, 123], t: 0, g: [98, 105], u: 24, via: true, s: 0.8 }, { h: [122, 53], l: 2, a: [132, 55], f: [122, 123], g: [120, 123], s: 0.8 }, { h: [113, 63], l: 9, a: [121, 65], f: [122, 123], t: 0, g: [98, 105], u: 24, via: true, s: 0.6 }, { h: [99, 75], l: 14, a: [107, 77], f: [122, 123], t: 0, g: [84, 122], u: 34, via: true, s: 0.8 }], { sides: true, sec: 3.8, props: [{ kind: "chair", x: 104, width: 50, top: 130 }] }),
   ex("sumo-squat", "Sumo squat", "legs", 2, "none", "14", "Inner thighs, glutes",
     "Stand with your feet wide and your toes turned out.|Lower straight down with your knees over your toes.|Push up and squeeze your glutes.",
     [wide(), wide({ h: [100, 116], a: [94, 88], b: [106, 88] })], { front: true }),
   ex("single-calf-raise", "One-leg calf raise", "legs", 3, "none", "12", "Calves",
     "Stand on one leg and hold on to something if you need to.|Rise onto your toes.|Lower slowly, then switch legs.",
-    [stand(95, { g: [80, 128], u: 50 }), stand(95, { h: [98, 71], a: [106, 73], f: [96, 141], t: 48, g: [82, 120], u: 60 })], { sides: true, sec: 2.4 }),
+    [stand(95, { g: [80, 128], u: 50 }), stand(95, { h: [100, 72.5], a: [108, 74], f: [101.6, 142.7], t: 48, g: [86, 121], u: 60 })], { sides: true, sec: 2.4 }),
   ex("squat-hold", "Squat hold", "legs", 3, "none", "30s", "Front of the legs, glutes",
     "Lower into a squat.|Stop with your thighs level.|Hold with your chest up.",
     [squatDown(95), squatDown(95, { h: [69, 114.5] })], { sec: 4 }),
   ex("squat-kick", "Squat and kick", "legs", 3, "none", "14", "Legs, core",
     "Do one squat.|As you stand up, kick one leg forward.|Squat again and switch legs.",
-    [squatDown(85), stand(85, { l: -6, a: [104, 62], f: [150, 92], t: -60, g: [85, 150], u: 0 }), squatDown(85), stand(85, { l: -6, a: [104, 62], g: [150, 92], u: -60 })], { sec: 4.4 }),
+    [squatDown(85), stand(85, { l: -6, a: [104, 62], f: [153, 91], t: -60, g: [85, 150], u: 0 }), squatDown(85), stand(85, { l: -6, a: [104, 62], g: [153, 91], u: -60 })], { sec: 4.4 }),
   ex("side-lunge", "Side lunge", "legs", 3, "none", "12", "Inner thighs, legs, glutes",
     "Stand with your feet wide.|Bend one knee and keep the other leg straight.|Push back to the middle and switch sides.",
     [wide({ f: [56, 150], g: [144, 150], h: [100, 96], a: [94, 66], b: [106, 66] }), wide({ f: [56, 150], g: [144, 150], h: [78, 113], l: 6, a: [80, 82], b: [92, 82] }), wide({ f: [56, 150], g: [144, 150], h: [100, 96], a: [94, 66], b: [106, 66] }), wide({ f: [56, 150], g: [144, 150], h: [122, 113], l: -6, a: [108, 82], b: [120, 82] })], { front: true, sec: 5 }),
   ex("tiptoe-squat", "Tiptoe squat", "legs", 3, "none", "10", "Front of the legs, calves",
     "Rise onto your toes.|Squat halfway with your heels still up.|Stand up without letting them drop.",
-    [stand(95, { h: [98, 71], a: [134, 52], f: [96, 141], t: 48 }), { h: [82, 101], l: 14, a: [130, 74], f: [96, 141], t: 48 }]),
+    [stand(95, { h: [100, 72.5], a: [136, 52], f: [101.6, 142.7], t: 48 }), { h: [87, 102], l: 16, a: [134, 74], f: [101.6, 142.7], t: 48 }]),
   ex("jump-squat", "Jump squat", "legs", 4, "none", "10", "Legs, power",
     "Lower into a squat.|Jump up as high as you can.|Land softly and go straight into the next one.",
-    [squatDown(95, { a: [84, 104] }), stand(95, { h: [97, 58], a: [104, 58], f: [94, 128], t: 60 })], { sec: 2.2 }),
+    jump(95, squatDown(95, { a: [84, 104] }), stand(95, { h: [97, 58], a: [103, 60], f: [94, 128], t: 60 }), { a: [102, 73] }), { sec: 2.4 }),
   ex("cossack-squat", "Cossack squat", "legs", 4, "none", "10", "Inner thighs, hips, legs",
     "Stand with your feet very wide.|Sit deep onto one leg and keep the other straight.|Stay low and move to the other side.",
     [wide({ f: [54, 150], g: [142, 150], h: [74, 126], l: 8, a: [82, 94], b: [94, 94] }), wide({ f: [54, 150], g: [146, 150], h: [100, 100], a: [94, 70], b: [106, 70] }), wide({ f: [58, 150], g: [146, 150], h: [126, 126], l: -8, a: [106, 94], b: [118, 94] }), wide({ f: [54, 150], g: [146, 150], h: [100, 100], a: [94, 70], b: [106, 70] })], { front: true, sec: 5 }),
@@ -64,24 +66,26 @@ export const legs: Exercise[] = [
     [{ h: [100, 86], l: 6, a: [112, 84], f: [118, 150], g: [48, 112], u: 165 }, { h: [94, 109], l: 10, a: [108, 106], f: [118, 150], g: [48, 112], u: 165 }], { sides: true, props: [{ kind: "chair", x: 14, width: 44 }] }),
   ex("jump-lunge", "Jump lunge", "legs", 5, "none", "12", "Legs, power",
     "Start in a lunge.|Jump and switch legs in the air.|Land softly in a lunge on the other side.",
-    [but(splitDown, { a: [118, 84], b: [84, 88] }), { h: [98, 74], l: 2, a: [104, 72], f: [112, 138], t: 30, g: [84, 138], u: 50 }, { h: [98, 112], l: 2, a: [84, 88], b: [118, 84], f: [62, 142], t: 55, g: [134, 150], u: 0 }, { h: [98, 74], l: 2, a: [104, 72], f: [84, 138], t: 50, g: [112, 138], u: 30 }], { sec: 2.8 }),
+    [but(splitDown, { a: [118, 84], b: [84, 88], p: "free", s: 1.4 }), { h: [98, 70], l: 2, a: [104, 72], f: [104, 136], t: 34, g: [90, 136], u: 46, air: true }, { h: [98, 112], l: 2, a: [84, 88], b: [118, 84], f: [62, 142], t: 55, g: [134, 150], u: 0, s: 1.4 }, { h: [98, 70], l: 2, a: [104, 72], f: [90, 136], t: 46, g: [104, 136], u: 34, air: true }], { sec: 3 }),
   ex("pistol-squat", "Pistol squat", "legs", 6, "none", "5", "Legs, glutes, balance",
     "Stand on one leg with the other stretched forward.|Lower all the way down on one leg.|Push up through your heel, then switch.",
     [stand(80, { a: [122, 44], g: [122, 134], u: -30 }), { h: [58, 126], l: 36, k: -10, a: [124, 92], f: [80, 150], g: [128, 136], u: -60 }], { sides: true, sec: 4 }),
   ex("goblet-squat", "Goblet squat", "legs", 3, "dumbbells", "12", "Front of the legs, glutes",
     "Hold one weight against your chest.|Squat down between your knees.|Stand up and keep your chest tall.",
-    [stand(95, { a: [112, 50, 4] }), squatDown(95, { l: 24, a: [106, 86, 4] })], { props: [{ kind: "dumbbell", hands: "near" }] }),
+    [stand(95, { a: [111, 54, 10] }), squatDown(95, { l: 24, a: [104, 90, 10] })], { flare: 0.3, props: [{ kind: "dumbbell", hands: "together" }] }),
   ex("dumbbell-lunge", "Dumbbell lunge", "legs", 4, "dumbbells", "10", "Legs, glutes",
     "Hold a weight in each hand.|Step forward into a lunge.|Push back and switch legs.",
-    [but(lungeStart, { a: [84, 82] }), but(lunge, { a: [118, 113] })], { sec: 3.2, props: [{ kind: "dumbbell" }] }),
+    [but(lungeStart, { a: [84, 82], p: "grip" }), but(stepping, { a: [100, 85], p: "grip" }), but(lunge, { a: [118, 113], p: "grip" }), but(stepping, { a: [100, 85], p: "grip" })], { sec: 3.8, props: [{ kind: "dumbbell" }] }),
   ex("band-squat", "Band squat", "legs", 2, "bands", "14", "Front of the legs, glutes",
     "Stand on the band and hold the ends at your shoulders.|Squat down.|Stand up against the pull.",
     [stand(95, { a: [110, 40] }), squatDown(95, { l: 28, a: [106, 78] })], { props: [{ kind: "band", to: "feet" }] }),
 ];
 
+/** On the way into a one-leg deadlift */
+const legBack: Pose = { h: [94, 81], l: 40, k: -5, a: [122, 100], f: [98, 150], g: [54, 128], u: 48, via: true };
 const bridgeUp: Pose = { h: [104, 122], l: -118, k: 28, a: [112, 149], f: [146, 150] };
 const bridgeDown: Pose = { h: [108, 144], l: -90, a: [112, 149], f: [146, 150] };
-const sideLying: Pose = { h: [92, 138], l: 90, a: [112, 142], b: [186, 152], f: [22, 132], g: [22, 146] };
+const sideLying: Pose = { h: [92, 138], l: 90, a: [116, 151, 26], b: [186, 152], p: "flat", q: "free", f: [22, 132], g: [22, 146] };
 
 export const glutes: Exercise[] = [
   ex("glute-bridge", "Glute bridge", "glutes", 1, "none", "14", "Glutes, back of the legs",
@@ -92,13 +96,13 @@ export const glutes: Exercise[] = [
     [allFours, but(allFours, { f: [48, 74], t: 250, g: [46, 151], u: 170 })], { sides: true, sec: 2.4 }),
   ex("standing-kickback", "Standing kickback", "glutes", 1, "chair", "12", "Glutes",
     "Hold the back of a chair.|Move one straight leg back and squeeze.|Bring it forward slowly, then switch.",
-    [stand(92, { a: [130, 62] }), stand(92, { l: 12, a: [130, 62], f: [46, 132], t: 30, g: [92, 150], u: 0 })], { sides: true, sec: 2.4, props: [{ kind: "chair", x: 126, width: 44, top: 70 }] }),
+    [stand(92, { a: [130, 62] }), stand(92, { l: 12, a: [130, 62], f: [44, 131], t: 30, g: [92, 150], u: 0 })], { sides: true, sec: 2.4, props: [{ kind: "chair", x: 126, width: 44, top: 70 }] }),
   ex("side-leg-raise", "Lying side leg raise", "glutes", 1, "none", "14", "Outer hips",
     "Lie on your side with your legs straight.|Lift the top leg without rolling back.|Lower slowly, then switch sides.",
     [sideLying, but(sideLying, { f: [36, 88] })], { sides: true, front: true, sec: 2.4 }),
   ex("standing-side-raise", "Standing side leg raise", "glutes", 1, "none", "12", "Outer hips",
     "Stand tall with your hands on your hips.|Lift one leg out to the side.|Lower slowly, then switch.",
-    [front({ a: [80, 74], b: [120, 74] }), front({ l: 4, a: [82, 74], b: [122, 74], f: [48, 132] })], { sides: true, front: true, sec: 2.4 }),
+    [front({ p: "hips" }), front({ l: 4, p: "hips", f: [44, 133] })], { sides: true, front: true, sec: 2.4 }),
   ex("bridge-hold", "Bridge hold", "glutes", 2, "none", "30s", "Glutes, back of the legs",
     "Lift your hips into a bridge.|Squeeze your glutes and hold.|Keep your knees apart.",
     [bridgeUp, but(bridgeUp, { h: [104, 123.5] })], { sec: 4 }),
@@ -107,10 +111,10 @@ export const glutes: Exercise[] = [
     [but(allFours, { f: [14, 143], t: 80, g: [46, 151], u: 170 }), but(allFours, { f: [12, 96], t: 95, g: [46, 151], u: 170 })], { sides: true, sec: 2.4 }),
   ex("frog-pump", "Frog pump", "glutes", 2, "none", "20", "Glutes",
     "Lie on your back with the soles of your feet together and your knees out.|Lift your hips with small, quick movements.|Squeeze at the top each time.",
-    [but(bridgeDown, { f: [130, 150] }), but(bridgeUp, { f: [130, 150] })], { sec: 1.6, only: "girl" }),
+    [but(bridgeDown, { f: [136, 150, 3.4], n: 1 }), but(bridgeUp, { h: [106, 126], f: [136, 150, 3.4], n: 1 })], { sec: 1.6, only: "girl" }),
   ex("curtsy-lunge", "Curtsy lunge", "glutes", 3, "none", "12", "Glutes, outer hips, legs",
     "Stand with your hands on your hips.|Step one leg behind and across the other, and bend both knees.|Come back and switch sides.",
-    [front({ a: [80, 74], b: [120, 74] }), front({ h: [96, 100], l: 4, a: [80, 92], b: [118, 94], f: [92, 150], g: [66, 146] }), front({ a: [80, 74], b: [120, 74] }), front({ h: [104, 100], l: -4, a: [82, 94], b: [120, 92], f: [134, 146], g: [108, 150] })], { front: true, sec: 4.6, only: "girl" }),
+    [front({ p: "hips" }), front({ h: [96, 100], l: 4, p: "hips", f: [91, 150], g: [68, 145, -26] }), front({ p: "hips" }), front({ h: [104, 100], l: -4, p: "hips", f: [132, 145, -26], g: [109, 150] })], { front: true, sec: 4.6, only: "girl" }),
   ex("single-leg-bridge", "One-leg bridge", "glutes", 3, "none", "10", "Glutes, back of the legs",
     "Lie on your back with one leg stretched up.|Lift your hips with the other leg.|Lower slowly, then switch.",
     [but(bridgeDown, { g: [174, 118], u: -70 }), but(bridgeUp, { g: [168, 92], u: -70 })], { sides: true }),
@@ -119,86 +123,98 @@ export const glutes: Exercise[] = [
     [bridgeUp, but(bridgeUp, { f: [138, 98], t: -30, g: [146, 150], u: 0 }), bridgeUp, but(bridgeUp, { g: [138, 98], u: -30 })], { sec: 4 }),
   ex("single-leg-deadlift", "One-leg deadlift", "glutes", 3, "none", "10", "Glutes, back of the legs, balance",
     "Stand on one leg.|Lean forward while the other leg goes straight back.|Stand up again, then switch.",
-    [stand(98), { h: [90, 82], l: 82, k: -10, a: [134, 122], f: [98, 150], g: [21, 78], u: 95 }], { sides: true, sec: 3.6 }),
+    [stand(98), legBack, { h: [90, 82], l: 82, k: -10, a: [134, 122], f: [98, 150], g: [21, 78], u: 95 }, legBack], { sides: true, sec: 4.4 }),
   ex("hip-thrust", "Hip thrust", "glutes", 3, "chair", "12", "Glutes",
     "Rest your upper back on a steady chair or sofa, feet flat.|Lift your hips until your body is level.|Lower slowly.",
-    [{ h: [96, 138], l: -48, k: 10, a: [92, 128], f: [150, 150] }, { h: [110, 113], l: -90, k: 14, a: [104, 104], f: [150, 150] }], { props: [{ kind: "chair", x: 24, width: 44 }] }),
+    [{ h: [96, 138], l: -48, k: 10, a: [92, 128], p: "hips", f: [150, 150] }, { h: [110, 113], l: -90, k: 14, a: [104, 104], p: "hips", f: [150, 150] }], { props: [{ kind: "chair", x: 24, width: 44 }] }),
   ex("sumo-pulse", "Sumo squat pulse", "glutes", 4, "none", "20", "Glutes, inner thighs",
     "Lower into a wide squat.|Move up and down a few centimeters without standing up.|Keep your knees over your toes.",
     [wide({ h: [100, 116], a: [94, 88], b: [106, 88] }), wide({ h: [100, 107], a: [94, 79], b: [106, 79] })], { front: true, sec: 1.4, only: "girl" }),
   ex("raised-single-bridge", "One-leg hip thrust", "glutes", 5, "chair", "8", "Glutes, back of the legs",
     "Rest your upper back on a steady chair and lift one foot.|Lift your hips with the other leg.|Lower slowly, then switch.",
-    [{ h: [96, 138], l: -48, k: 10, a: [92, 128], f: [150, 150], g: [160, 116], u: -60 }, { h: [110, 113], l: -90, k: 14, a: [104, 104], f: [150, 150], g: [176, 88], u: -60 }], { sides: true, props: [{ kind: "chair", x: 24, width: 44 }] }),
+    [{ h: [96, 138], l: -48, k: 10, a: [92, 128], p: "hips", f: [150, 150], g: [160, 116], u: -60 }, { h: [110, 113], l: -90, k: 14, a: [104, 104], p: "hips", f: [150, 150], g: [176, 88], u: -60 }], { sides: true, props: [{ kind: "chair", x: 24, width: 44 }] }),
   ex("dumbbell-bridge", "Dumbbell bridge", "glutes", 3, "dumbbells", "14", "Glutes, back of the legs",
     "Lie on your back and hold a weight on your hips.|Lift your hips and squeeze.|Lower slowly.",
-    [but(bridgeDown, { a: [104, 130, 5] }), but(bridgeUp, { a: [98, 106, 5] })], { props: [{ kind: "dumbbell", hands: "near" }] }),
+    [but(bridgeDown, { a: [97, 134, 10] }), but(bridgeUp, { a: [98, 119, 10] })], { props: [{ kind: "dumbbell", hands: "together" }] }),
   ex("dumbbell-single-deadlift", "One-leg dumbbell deadlift", "glutes", 4, "dumbbells", "8", "Glutes, back of the legs",
     "Hold a weight and stand on one leg.|Lean forward as the other leg goes back.|Stand up tall, then switch.",
-    [stand(98), { h: [90, 82], l: 82, k: -10, a: [134, 122], f: [98, 150], g: [21, 78], u: 95 }], { sides: true, sec: 3.6, props: [{ kind: "dumbbell", hands: "near" }] }),
+    [stand(98), legBack, { h: [90, 82], l: 82, k: -10, a: [134, 122], f: [98, 150], g: [21, 78], u: 95 }, legBack], { sides: true, sec: 4.4, props: [{ kind: "dumbbell", hands: "near" }] }),
   ex("band-walk", "Band side walk", "glutes", 2, "bands", "16", "Outer hips, glutes",
     "Put the band around your ankles and bend your knees a little.|Take a wide step to the side.|Follow with the other foot and keep the band tight.",
-    [front({ h: [92, 90], a: [90, 62], b: [102, 62], f: [78, 150], g: [106, 150] }), front({ h: [104, 94], a: [98, 66], b: [110, 66], f: [78, 150], g: [138, 150] })], { front: true, sec: 2, props: [{ kind: "band", to: "ankles" }] }),
+    [front({ h: [84, 91], a: [78, 62], b: [90, 62], f: [70, 150], g: [98, 150] }), front({ h: [100, 91], a: [94, 62], b: [106, 62], f: [70, 150], g: [130, 150] }), front({ h: [116, 91], a: [110, 62], b: [122, 62], f: [102, 150], g: [130, 150] }), front({ h: [100, 91], a: [94, 62], b: [106, 62], f: [70, 150], g: [130, 150] })], { front: true, sec: 3.6, props: [{ kind: "band", to: "ankles" }] }),
   ex("band-kickback", "Band kickback", "glutes", 3, "bands", "12", "Glutes",
     "On your hands and knees, put the band around one foot and hold the ends.|Push that leg straight back.|Bend slowly, then switch.",
-    [but(allFours, { f: [58, 134], t: 120, g: [46, 151], u: 170 }), but(allFours, { f: [12, 100], t: 95, g: [46, 151], u: 170 })], { sides: true, sec: 2.6, props: [{ kind: "band", to: "feet" }] }),
+    [but(allFours, { a: [122, 146, 17], f: [58, 134], t: 120, g: [46, 152], u: 172 }), but(allFours, { a: [122, 146, 17], f: [12, 100], t: 95, g: [46, 152], u: 172 })], { sides: true, sec: 2.6, grip: "over", props: [{ kind: "band", to: "foot" }] }),
 ];
 
-const handsDown: Pose = { h: [92, 118], l: 72, a: [136, 151], f: [106, 148], t: 20 };
-const crab: Pose = { h: [104, 130], l: -34, k: 20, a: [70, 150], f: [148, 150] };
+const boxer = (change: Partial<Pose> = {}): Pose => stand(90, { l: 8, a: [113, 38, 9], p: "fist", f: [104, 150], g: [74, 150], ...change });
+const handsDown: Pose = { h: [92, 118], l: 72, a: [130, 151, 23], f: [108, 146.5], t: 20 };
+/** Between standing and the hands on the floor */
+const reachDown: Pose = { h: [94, 104], l: 52, a: [134, 112, 18], f: [106.5, 149.2], t: 6, via: true, s: 0.7 };
+/** The feet in the air on the way back to the push-up or in to the squat */
+const hopOut: Pose[] = [
+  { h: [91, 114], l: 77, a: [130, 151, 23], f: [92, 138], t: 34, via: true, s: 0.4 },
+  { h: [87, 108], l: 83, a: [130, 151, 23], f: [60, 131], t: 60, via: true, s: 0.4 },
+  { h: [89, 110], l: 78, a: [130, 151, 23], f: [33, 136], t: 70, via: true, s: 0.4 },
+];
+const hopIn = [...hopOut].reverse();
+/** Both feet meet the floor on the toes between two running steps. */
+const run = (x: number): Pose => stand(x, { h: [x + 1, 76], a: [x + 8, 68], p: "fist", f: [x + 3.5, 144.8], t: 30, air: true, s: 0.8 });
+const crab: Pose = { h: [104, 133], l: -46, k: 32, a: [70, 150], f: [148, 150] };
 
 export const cardio: Exercise[] = [
   ex("march", "March in place", "cardio", 1, "none", "40s", "Whole body, warm-up",
     "Stand tall and lift one knee.|Swing the opposite arm forward.|Keep a steady rhythm.",
-    [stand(95, { a: [84, 78], b: [118, 60], f: [120, 116], t: 10, g: [95, 150], u: 0 }), stand(95, { a: [103, 78] }), stand(95, { a: [118, 60], b: [84, 78], g: [120, 116], u: 10 }), stand(95, { a: [103, 78] })], { sec: 1.8 }),
+    [stand(95, { a: [84, 78], b: [118, 60], p: "fist", f: [122, 114], t: 10, g: [95, 150], u: 0 }), stand(95, { a: [103, 78], p: "fist" }), stand(95, { a: [118, 60], b: [84, 78], p: "fist", g: [122, 114], u: 10 }), stand(95, { a: [103, 78], p: "fist" })], { sec: 2.4 }),
   ex("step-jack", "Step jack", "cardio", 1, "none", "30s", "Whole body, warm-up",
     "Stand with your arms down.|Step one foot out and lift your arms.|Come back and step to the other side.",
-    [front(), front({ h: [92, 82], a: [66, -10], b: [118, -10], f: [58, 146] }), front(), front({ h: [108, 82], a: [82, -10], b: [134, -10], g: [142, 146] })], { front: true, sec: 2.4 }),
+    [front(), front({ h: [92, 81], a: [68, -12], b: [116, -12], f: [62, 150] }), front(), front({ h: [108, 81], a: [84, -12], b: [132, -12], g: [138, 150] })], { front: true, sec: 3, flare: 0.1 }),
   ex("shadow-boxing", "Shadow boxing", "cardio", 1, "none", "30s", "Shoulders, arms, core",
     "Stand with one foot forward and your fists up.|Punch straight ahead, one arm at a time.|Pull your hand back quickly.",
-    [stand(90, { l: 8, w: 32, a: [156, 38, 8], b: [112, 36, 9], f: [104, 150], g: [74, 150] }), stand(90, { l: 8, w: -32, a: [112, 36, 9], b: [156, 38, 8], f: [104, 150], g: [74, 150] })], { sec: 1.1 }),
+    [boxer({ w: 32, a: [156, 38, 8], b: [112, 36, 9] }), boxer(), boxer({ w: -32, a: [112, 36, 9], b: [156, 38, 8] }), boxer()], { sec: 1.9 }),
   ex("butt-kicks", "Butt kicks", "cardio", 2, "none", "30s", "Back of the legs",
     "Run in place.|Kick your heels toward your glutes.|Stay light on your feet.",
-    [stand(98, { h: [98, 78], a: [118, 58], b: [88, 74], f: [68, 104], t: 150, g: [98, 148], u: 10 }), stand(98, { h: [98, 78], a: [88, 74], b: [118, 58], f: [98, 148], t: 10, g: [68, 104], u: 150 })], { sec: 0.9 }),
+    [stand(98, { a: [118, 58], b: [88, 74], p: "fist", f: [68, 104], t: 150, g: [98, 150], u: 0 }), run(98), stand(98, { a: [88, 74], b: [118, 58], p: "fist", f: [98, 150], t: 0, g: [68, 104], u: 150 }), run(98)], { sec: 1.4 }),
   ex("jumping-jack", "Jumping jacks", "cardio", 2, "none", "30s", "Whole body",
     "Stand with your arms at your sides.|Jump your feet apart and lift your arms over your head.|Jump back and repeat.",
-    [front(), front({ h: [100, 84], a: [72, -12], b: [128, -12], f: [64, 147], g: [136, 147] })], { front: true, sec: 1.2 }),
+    [front(), front({ h: [100, 80.5], a: [74, -14], b: [126, -14], f: [66, 149], g: [134, 149] })], { front: true, sec: 1.3, flare: 0.1 }),
   ex("high-knees", "High knees", "cardio", 2, "none", "30s", "Legs, core",
     "Run in place.|Lift your knees as high as your hips.|Pump your arms.",
-    [stand(92, { h: [92, 78], a: [82, 70], b: [116, 52], f: [122, 106], t: 20, g: [92, 148], u: 10 }), stand(92, { h: [92, 78], a: [116, 52], b: [82, 70], f: [92, 148], t: 10, g: [122, 106], u: 20 })], { sec: 0.9 }),
+    [stand(92, { a: [82, 70], b: [116, 52], p: "fist", f: [122, 106], t: 20, g: [92, 150], u: 0 }), run(92), stand(92, { a: [116, 52], b: [82, 70], p: "fist", f: [92, 150], t: 0, g: [122, 106], u: 20 }), run(92)], { sec: 1.4 }),
   ex("jump-rope", "Jump rope, no rope", "cardio", 2, "none", "40s", "Calves, shoulders",
     "Keep your elbows by your sides and pretend to turn a rope.|Make small jumps on your toes.|Land softly.",
-    [stand(95, { a: [116, 72], f: [96, 146], t: 25 }), stand(95, { h: [95, 72], a: [118, 66], f: [96, 138], t: 40 })], { sec: 0.8 }),
+    [stand(95, { h: [95, 79], a: [116, 72], p: "fist", f: [96, 146], t: 25 }), stand(95, { h: [95, 70], a: [118, 67], p: "fist", f: [97, 137], t: 44 })], { sec: 0.8 }),
   ex("skater", "Skaters", "cardio", 3, "none", "30s", "Legs, glutes, balance",
     "Jump sideways onto one foot.|Let the other leg swing behind you.|Jump back to the other side.",
-    [front({ h: [70, 96], l: 10, a: [58, 72], b: [106, 88], f: [62, 150], g: [118, 136] }), front({ h: [130, 96], l: -10, a: [94, 88], b: [142, 72], f: [82, 136], g: [138, 150] })], { front: true, sec: 1.8 }),
+    [front({ h: [74, 95], l: 10, a: [50, 92, -14], b: [84, 98, 30], f: [64, 150], g: [96, 140, -30] }), front({ h: [100, 82], a: [78, 84], b: [122, 84], f: [84, 142], g: [116, 142], air: true }), front({ h: [126, 95], l: -10, a: [116, 98, 30], b: [150, 92, -14], f: [104, 140, -30], g: [136, 150] }), front({ h: [100, 82], a: [78, 84], b: [122, 84], f: [84, 142], g: [116, 142], air: true })], { front: true, sec: 2.6 }),
   ex("squat-thrust", "Squat thrust", "cardio", 3, "none", "12", "Whole body",
     "Put your hands on the floor in a low squat.|Jump or step your feet back into a plank.|Jump them forward again.",
-    [handsDown, pushUp], { sec: 2 }),
+    [handsDown, ...hopOut, pushUp, ...hopIn], { sec: 2.6 }),
   ex("bear-crawl", "Bear crawl", "cardio", 3, "none", "30s", "Shoulders, core, legs",
     "Start on your hands and feet with your knees just off the floor.|Move the opposite hand and foot forward.|Keep your back flat.",
     [but(allFours, { h: [80, 104], l: 82, a: [138, 149], b: [118, 151], f: [44, 141], t: 60, g: [66, 142], u: 60 }), but(allFours, { h: [80, 104], l: 82, a: [118, 151], b: [138, 149], f: [66, 142], t: 60, g: [44, 141], u: 60 })], { sec: 1.6 }),
   ex("crab-walk", "Crab walk", "cardio", 3, "none", "30s", "Arms, glutes, core",
     "Sit, put your hands behind you and lift your hips.|Walk with the opposite hand and foot.|Keep your hips up.",
-    [but(crab, { a: [66, 148], b: [78, 150], g: [142, 143] }), but(crab, { a: [78, 150], b: [66, 148], f: [142, 143], g: [148, 150] })], { sec: 1.6 }),
+    [but(crab, { a: [67, 150], b: [77, 150], g: [142, 143] }), but(crab, { a: [77, 150], b: [67, 150], f: [142, 143], g: [148, 150] })], { sec: 1.6 }),
   ex("inchworm", "Inchworm", "cardio", 3, "none", "8", "Whole body",
     "Bend forward and put your hands on the floor.|Walk your hands out to a push-up position.|Walk them back and stand up.",
-    [stand(36), { h: [28, 84], l: 148, a: [58, 150], f: [36, 150] }, { h: [66, 86], l: 138, a: [124, 151], f: [28, 146], t: 40 }, pushUp, { h: [66, 86], l: 138, a: [124, 151], f: [28, 146], t: 40 }, { h: [28, 84], l: 148, a: [58, 150], f: [36, 150] }], { sec: 7 }),
+    [stand(36), { h: [32, 80], l: 82, a: [72, 110], f: [36, 150], via: true }, { h: [32, 81], l: 142, a: [72, 150], f: [36, 150] }, { h: [38, 81], l: 142, a: [96, 150], b: [72, 150], f: [36, 150] }, { h: [54, 82], l: 137, a: [96, 151], b: [118, 151], f: [37, 149], t: 8 }, { h: [88, 92], l: 108, a: [152, 151], b: [118, 151], f: [42, 145], t: 45 }, but(pushUp, { h: [113, 113], a: [152, 151, 21], f: [45, 142] }), { h: [88, 92], l: 108, a: [152, 151], b: [118, 151], f: [42, 145], t: 45 }, { h: [54, 82], l: 137, a: [96, 151], b: [118, 151], f: [37, 149], t: 8 }, { h: [38, 81], l: 142, a: [96, 150], b: [72, 150], f: [36, 150] }, { h: [32, 81], l: 142, a: [72, 150], f: [36, 150] }, { h: [32, 80], l: 82, a: [72, 110], f: [36, 150], via: true }], { sec: 10.5, still: 4 }),
   ex("burpee", "Burpee", "cardio", 4, "none", "8", "Whole body",
     "Squat and put your hands on the floor, then jump your feet back.|Jump your feet forward again.|Jump up with your arms over your head.",
-    [stand(106), handsDown, pushUp, handsDown, stand(106, { h: [108, 60], a: [116, -30], f: [104, 130], t: 60 })], { sec: 4 }),
+    [stand(106), reachDown, handsDown, ...hopOut, pushUp, ...hopIn, handsDown, reachDown, onToes(106, { a: [150, 34] }), { ...stand(106, { h: [108, 58], a: [114, -34], f: [104, 128], t: 60 }), air: true }, onToes(106, { a: [150, 34] })], { sec: 5.4, still: 6 }),
   ex("star-jump", "Star jump", "cardio", 4, "none", "10", "Whole body, power",
     "Lower into a small squat.|Jump up and stretch your arms and legs into a star.|Land softly with your feet together.",
-    [front({ h: [100, 104], a: [88, 116], b: [112, 116], f: [88, 150], g: [112, 150] }), front({ h: [100, 62], a: [44, -10], b: [156, -10], f: [58, 116], g: [142, 116] })], { front: true, sec: 2 }),
+    [front({ h: [100, 104], a: [80, 112, 6], b: [120, 112, 6], f: [88, 150], g: [112, 150], s: 1.4 }), front({ h: [100, 75], a: [58, 70], b: [142, 70], f: [89, 146], g: [111, 146], via: true }), front({ h: [100, 54], a: [52, -18], b: [148, -18], f: [60, 115], g: [140, 115], air: true }), front({ h: [100, 75], a: [58, 70], b: [142, 70], f: [89, 146], g: [111, 146], via: true })], { front: true, sec: 2.4, flare: 0.1 }),
   ex("plank-jump-in", "Plank jump-in", "cardio", 4, "none", "12", "Core, legs, shoulders",
     "Hold the top of a push-up.|Jump both knees toward your chest.|Jump back to the plank.",
-    [pushUp, but(pushUp, { h: [88, 106], l: 80, f: [82, 145], t: 40 })], { sec: 1.6 }),
+    [pushUp, ...hopIn.slice(0, 2), but(pushUp, { h: [88, 108], l: 80, f: [84, 144], t: 40 }), ...hopOut.slice(1)], { sec: 2.6 }),
   ex("tuck-jump", "Tuck jump", "cardio", 5, "none", "8", "Legs, power",
     "Bend your knees a little.|Jump up and pull your knees to your chest.|Land softly and reset.",
-    [squatDown(98, { h: [82, 97], l: 24, a: [86, 98] }), stand(98, { h: [98, 58], l: 8, a: [130, 66], f: [106, 92], t: 30 })], { sec: 2 }),
+    jump(98, squatDown(98, { h: [82, 97], l: 24, a: [86, 98] }), stand(98, { h: [98, 56], l: 8, a: [132, 62], f: [106, 90], t: 30 }), { a: [114, 62] }), { sec: 2.2 }),
   ex("burpee-push-up", "Burpee with push-up", "cardio", 5, "none", "8", "Whole body",
     "Jump your feet back and do one push-up.|Jump your feet forward.|Jump up with your arms over your head.",
-    [stand(106), handsDown, pushUp, pushDown, pushUp, handsDown, stand(106, { h: [108, 60], a: [116, -30], f: [104, 130], t: 60 })], { sec: 5.6 }),
+    [stand(106), reachDown, handsDown, ...hopOut, pushUp, pushDown, pushUp, ...hopIn, handsDown, reachDown, onToes(106, { a: [150, 34] }), { ...stand(106, { h: [108, 58], a: [114, -34], f: [104, 128], t: 60 }), air: true }, onToes(106, { a: [150, 34] })], { sec: 7, still: 7 }),
   ex("burpee-tuck", "Burpee tuck jump", "cardio", 6, "none", "8", "Whole body, power",
     "Do a burpee with a push-up.|Jump up and pull your knees to your chest.|Land softly and go straight into the next one.",
-    [handsDown, pushUp, pushDown, pushUp, handsDown, stand(104, { h: [104, 56], l: 8, a: [136, 64], f: [112, 90], t: 30 })], { sec: 4.6 }),
+    [handsDown, ...hopOut, pushUp, pushDown, pushUp, ...hopIn, handsDown, reachDown, onToes(104, { a: [124, 60] }), { ...stand(104, { h: [104, 56], l: 8, a: [138, 62], f: [112, 90], t: 30 }), air: true }, onToes(104, { a: [124, 60] }), reachDown], { sec: 6.4, still: 14 }),
 ];

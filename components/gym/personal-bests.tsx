@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getExercise } from "@/lib/gym/exercises";
 import type { ExerciseHistory } from "@/lib/gym/progress";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 import { formatWeight, type Units } from "@/lib/gym/units";
 
 const SHOWN = 6;

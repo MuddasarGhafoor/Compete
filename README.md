@@ -62,7 +62,7 @@ Most habit trackers are solo. **Compete** adds a little friendly pressure: you t
 - Eight 4-week plans (full body, chest, arms and shoulders, abs, back, legs, glutes, stretching). Do up to four at once and pick the weekdays for each; it says when two of them leave no rest.
 - Six levels from Starter to Beast, each saying who it's for, plus a three-question check that suggests one.
 - Different figures and exercise mixes for boys and girls. Every exercise stays open to everyone.
-- 169 exercises with a moving figure and steps, by body part, with what suits you first. The figures move on a 3D skeleton with the trained muscles in color, all drawn in code, so there are no videos.
+- 169 exercises with a moving figure and steps, by body part, with what suits you first. The figures are real 3D bodies with the trained muscles in color, moved and drawn in the browser, so there are no videos. The bodies are made from [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0).
 - Plans and body parts show a full body, front or back, with the trained muscles glowing (boy or girl). The drawings come from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT).
 - Works without equipment, or with a chair, a wall, dumbbells and resistance bands.
 - Guided workout: sets, timers, rests, next up, how many you really did and your dumbbell weight. It remembers your place if you close it.

@@ -5,7 +5,7 @@ import { arms, back, chest, shoulders } from "./upper";
 
 export type { Area, Exercise, Gear, LevelNumber } from "./types";
 
-/** Every exercise in the gym. The figures are drawn by lib/gym/rig.ts from each one's `motion`. */
+/** Every exercise in the gym. The figures are drawn by lib/gym/figure from each one's `motion`. */
 export const exercises: Exercise[] = [
   ...chest, ...arms, ...shoulders, ...back, ...abs, ...legs, ...glutes, ...cardio, ...stretches,
 ];

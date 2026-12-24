@@ -1,5 +1,5 @@
 import type { PlanId } from "./schedule";
-import type { Figure } from "./rig";
+import type { Figure } from "./figure/types";
 
 export type GoalId = "strong" | "fit" | "core" | "relax";
 

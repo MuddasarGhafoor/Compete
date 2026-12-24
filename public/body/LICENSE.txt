@@ -1,3 +1,7 @@
+boy.svg and girl.svg: from react-native-body-highlighter, under the MIT License below.
+boy.bin and girl.bin: made from the MakeHuman base body, which is CC0 1.0 (public domain),
+https://github.com/makehumancommunity/makehuman
+
 MIT License
 
 Copyright (c) 2022 ELABBASSI Hicham

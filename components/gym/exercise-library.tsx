@@ -12,10 +12,10 @@ import { LevelBars } from "@/components/gym/setup-questions";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { plural } from "@/lib/format";
-import { areas, exercises, gearChoices, getExercise, type Area, type Exercise } from "@/lib/gym/exercises";
+import { areas, exercises, gearChoices, type Area, type Exercise } from "@/lib/gym/exercises";
 import { getLevel } from "@/lib/gym/levels";
 import type { ExerciseHistory } from "@/lib/gym/progress";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 import type { Units } from "@/lib/gym/units";
 
 const gearItems = [

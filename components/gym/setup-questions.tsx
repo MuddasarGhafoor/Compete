@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { LevelNumber } from "@/lib/gym/exercises/types";
 import { goals, type GoalId } from "@/lib/gym/goals";
 import { fitnessCheck, getLevel, levels, suggestLevel } from "@/lib/gym/levels";
-import type { Figure, Motion } from "@/lib/gym/rig";
+import type { Figure, Motion } from "@/lib/gym/figure/types";
 import { cn } from "@/lib/utils";
 
 /* One component per setup question. The first visit asks them one by one; Gym settings opens just one. */

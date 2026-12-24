@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { attempt } from "@/lib/attempt";
 import type { LevelNumber } from "@/lib/gym/exercises/types";
 import type { GoalId } from "@/lib/gym/goals";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 
 const steps = [
   { title: "Who is training?", hint: "The figures and your mix of exercises follow this." },

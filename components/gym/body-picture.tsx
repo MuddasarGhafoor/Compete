@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { bodyPictures, type BodyPictureId } from "@/lib/gym/body";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 import { cn } from "@/lib/utils";
 
 /**

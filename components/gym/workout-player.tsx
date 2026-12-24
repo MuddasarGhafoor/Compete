@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { plural } from "@/lib/format";
 import { describeAmount, type Workout, type WorkoutItem } from "@/lib/gym/plans";
 import type { ExerciseHistory } from "@/lib/gym/progress";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 import { formatWeight, fromKg, toKg, type Units } from "@/lib/gym/units";
 
 /** One thing to do: a set, or one side of a timed set. `rest` comes after it. */

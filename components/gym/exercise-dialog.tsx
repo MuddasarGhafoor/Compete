@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import type { Exercise } from "@/lib/gym/exercises/types";
 import { getLevel } from "@/lib/gym/levels";
 import type { ExerciseHistory } from "@/lib/gym/progress";
-import type { Figure } from "@/lib/gym/rig";
+import type { Figure } from "@/lib/gym/figure/types";
 import { formatWeight, type Units } from "@/lib/gym/units";
 import { plural } from "@/lib/format";
 

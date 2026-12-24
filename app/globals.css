@@ -146,6 +146,15 @@
   --scrollbar-thumb-hover: oklch(0.7 0.01 75 / 45%);
 }
 
+/* The figures of the gym: trained muscles and hair. */
+:root {
+  --figure-muscle: #e5603f;
+  --figure-hair: #3a2a22;
+}
+.dark {
+  --figure-hair: #80604a;
+}
+
 /* Body pictures on the plan and body part cards (components/gym/body-picture.tsx): the grey body under the muscles. */
 .body-map {
   --map-body: #d2cbc0;
@@ -155,53 +164,6 @@
 .dark .body-map {
   --map-body: #5a534b;
   --map-skin: #4d4740;
-}
-
-/* Exercise figures (components/gym/exercise-figure.tsx). "far" = the arm and leg on the other side of the body. */
-:root {
-  --figure-skin: #c68f69;
-  --figure-skin-far: #ad7955;
-  --figure-hair: #3a2a22;
-  --figure-face: #3a2a22;
-  --figure-shoe: #fbf9f5;
-  --figure-shoe-far: #d3ccbf;
-  --figure-muscle: #e5603f;
-  --figure-muscle-far: #bd4a2f;
-  --figure-prop: #c9a273;
-  --figure-prop-dark: #6d655c;
-  --figure-band: #cf9440;
-  --figure-wall: oklch(0.5 0.012 65 / 16%);
-  --figure-shadow: oklch(0.5 0.012 65 / 16%);
-}
-[data-figure="boy"] {
-  --figure-top: #2f6b50;
-  --figure-top-far: #26573f;
-  --figure-bottom: #34414c;
-  --figure-bottom-far: #28333c;
-}
-[data-figure="girl"] {
-  --figure-top: #8f86bd;
-  --figure-top-far: #756ca4;
-  --figure-bottom: #3d3a52;
-  --figure-bottom-far: #302d42;
-}
-.dark {
-  --figure-hair: #80604a;
-  --figure-shoe: #ece7dd;
-  --figure-shoe-far: #b9b2a5;
-  --figure-prop-dark: #98908a;
-  --figure-wall: oklch(1 0 0 / 9%);
-  --figure-shadow: oklch(0 0 0 / 30%);
-}
-.dark [data-figure="boy"] {
-  --figure-top: #4f8f70;
-  --figure-top-far: #3f755b;
-  --figure-bottom: #62788a;
-  --figure-bottom-far: #4d606f;
-}
-.dark [data-figure="girl"] {
-  --figure-bottom: #7d77a3;
-  --figure-bottom-far: #645f88;
 }
 
 /* Hide a scrollbar but keep scrolling (e.g. horizontal chip rows). */

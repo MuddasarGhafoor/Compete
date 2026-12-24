@@ -1,4 +1,4 @@
-import type { Figure, Motion, Muscle, Pose, Prop } from "@/lib/gym/rig";
+import type { Figure, Motion, Muscle, Pose, Prop } from "@/lib/gym/figure/types";
 
 export type Area = "chest" | "arms" | "shoulders" | "back" | "abs" | "legs" | "glutes" | "cardio" | "stretch";
 /** What an exercise needs besides the floor */
@@ -28,9 +28,11 @@ export type Exercise = {
 type Extra = {
   sec?: number;
   front?: true;
-  /** How far the elbows point outward and the turn of the camera (see Motion in lib/gym/rig.ts) */
+  /** How far the elbows point outward and the turn of the camera (see Motion in lib/gym/figure/types.ts) */
   flare?: number;
   yaw?: number;
+  grip?: Motion["grip"];
+  still?: number;
   props?: Prop[];
   sides?: true;
   only?: Figure;
@@ -94,6 +96,8 @@ export function ex(
       ...(extra.props && { props: extra.props }),
       ...(extra.flare !== undefined && { flare: extra.flare }),
       ...(extra.yaw !== undefined && { yaw: extra.yaw }),
+      ...(extra.grip && { grip: extra.grip }),
+      ...(extra.still !== undefined && { still: extra.still }),
       muscles: colored(muscles),
     },
   };
@@ -110,5 +114,10 @@ export const pushDown: Pose = { h: [95, 134], l: 86, k: -8, a: [130, 151, 23], f
 export const plank: Pose = { h: [92, 129], l: 86, a: [159, 152, 15], f: [22, 143], t: 72 };
 export const allFours: Pose = { h: [80, 114], l: 78, k: -10, a: [122, 151, 17], f: [46, 152], t: 172 };
 export const onBack: Pose = { h: [110, 146], l: -90, a: [114, 151, 22], f: [150, 150] };
-export const pike: Pose = { h: [86, 82], l: 142, a: [144, 151, 18], f: [52, 147], t: 30 };
+export const pike: Pose = { h: [86, 82], l: 142, a: [144, 151, 18], f: [50, 148], t: 18 };
 export const squatDown = (x: number, change: Partial<Pose> = {}): Pose => ({ h: [x - 26, 113], l: 36, k: -10, a: [x + 40, 80], f: [x, 150], ...change });
+/** On the toes with straight legs: the last moment before a jump and the first after it */
+export const onToes = (x: number, change: Partial<Pose> = {}): Pose => stand(x, { h: [x + 5, 72.5], f: [x + 6.6, 142.7], t: 48, via: true, ...change });
+/** Bend, push off, fly, land. `down` and `top` are the lowest and highest pose, `x` is the place of the feet. */
+export const jump = (x: number, down: Pose, top: Pose, arms: Partial<Pose> = {}): Pose[] =>
+  [{ ...down, s: 1.5 }, onToes(x, arms), { ...top, air: true }, onToes(x, arms)];
