@@ -18,12 +18,14 @@ export type Viewer = CurrentUser & { tz: string; today: DateStr };
 
 /**
  * Use at the top of every app page / Server Action. Sends signed-out visitors to /sign-in and
- * locked sessions to the home page (where the PIN opens the app again).
+ * locked sessions to the home page (where the PIN opens the app again), and people who just came
+ * from Google to /welcome (to pick a username).
  * With Cache Components, call it inside a <Suspense> boundary.
  */
 export const getViewer = cache(async (): Promise<Viewer> => {
   const user = await requireUser();
   if (user.locked) redirect("/");
+  if (!user.username) redirect("/welcome");
   const tz = safeTimeZone(user.timezone);
   return { ...user, tz, today: dayIn(tz) };
 });

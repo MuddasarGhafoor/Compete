@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { PinSettings } from "@/components/app/pin-settings";
 import { ReminderSettings } from "@/components/app/reminder-settings";
 import { PageSkeleton } from "@/components/app/require-session";
-import { DeleteAccountButton, PasswordForm, ProfileForm, TimezoneForm } from "@/components/app/settings-forms";
+import { AddPassword, DeleteAccountButton, PasswordForm, ProfileForm, TimezoneForm } from "@/components/app/settings-forms";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,11 +29,13 @@ export default function SettingsPage() {
 
 async function SettingsContent() {
   const viewer = await getViewer();
-  const [security, reminders, devices] = await Promise.all([
+  const [security, reminders, devices, passwords] = await Promise.all([
     prisma.user.findUnique({ where: { id: viewer.id }, select: { pinHash: true } }),
     prisma.reminderSettings.findUnique({ where: { userId: viewer.id } }),
     prisma.pushDevice.findMany({ where: { userId: viewer.id }, select: { endpoint: true } }),
+    prisma.account.count({ where: { userId: viewer.id, password: { not: null } } }),
   ]);
+  const googleOnly = !viewer.isDevUser && passwords === 0;
   const zones = Intl.supportedValuesOf("timeZone");
   if (viewer.timezone && !zones.includes(viewer.timezone)) zones.unshift(viewer.timezone);
 
@@ -84,8 +86,11 @@ async function SettingsContent() {
           </Row>
         </SettingsSection>
 
-        <SettingsSection title="Password" description="Changing it signs you out on your other devices.">
-          <PasswordForm disabled={viewer.isDevUser} />
+        <SettingsSection
+          title="Password"
+          description={googleOnly ? "You don't need one, but you can add it." : "Changing it signs you out on your other devices."}
+        >
+          {googleOnly ? <AddPassword email={viewer.email} /> : <PasswordForm disabled={viewer.isDevUser} />}
         </SettingsSection>
 
         <SettingsSection title="Account">
@@ -98,7 +103,7 @@ async function SettingsContent() {
             </form>
           </Row>
           <Row title="Delete account" description="Permanently delete your account and everything in it.">
-            <DeleteAccountButton isDevUser={viewer.isDevUser} />
+            <DeleteAccountButton isDevUser={viewer.isDevUser} username={googleOnly ? viewer.username : null} />
           </Row>
         </SettingsSection>
       </div>

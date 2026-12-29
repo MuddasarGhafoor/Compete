@@ -38,9 +38,14 @@ export const faqGroups: FaqGroup[] = [
         a: "Yes. Turn on reminders in Settings and pick a time. You'll get a notification with what's left that day, and nothing if you're already done. You can also hear about friend requests, challenge invites and your weekly result. On an iPhone, add Compete to your Home Screen first.",
       },
       {
+        id: "google",
+        q: "Can I sign in with Google?",
+        a: "Yes. Choose \"Continue with Google\" on the sign-in page. New people pick a username once, and that's it. If you already have an account with the same email, it opens that one. We only get your name and email address from Google.",
+      },
+      {
         id: "forgot-password",
         q: "What if I forget my password?",
-        a: "Choose \"Forgot password?\" on the sign-in page and enter your email. We'll send you a link to set a new one. It works once, for an hour.",
+        a: "Choose \"Forgot password?\" on the sign-in page and enter your email. We'll send you a link to set a new one. It works once, for an hour. If you sign in with Google, this also adds a password.",
       },
       {
         id: "solo",

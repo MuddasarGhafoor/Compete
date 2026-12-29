@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     if (requested === DEV_USER.id) {
       await prisma.user.upsert({
         where: { id: DEV_USER.id },
-        create: { id: DEV_USER.id, name: DEV_USER.name, email: DEV_USER.email, username: "dev" },
+        create: { id: DEV_USER.id, name: DEV_USER.name, email: DEV_USER.email, emailVerified: true, username: "dev" },
         update: {},
       });
     } else {

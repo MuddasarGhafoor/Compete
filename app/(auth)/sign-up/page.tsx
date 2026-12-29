@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { showGoogle } from "@/lib/google";
 import { AuthForm } from "../auth-form";
 
 export const metadata: Metadata = {
@@ -6,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignUpPage() {
-  return <AuthForm mode="sign-up" />;
+  return <AuthForm mode="sign-up" google={showGoogle} />;
 }

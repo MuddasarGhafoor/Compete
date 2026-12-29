@@ -268,6 +268,9 @@ export async function searchPeople(viewerId: string, query: string) {
   const people = await prisma.user.findMany({
     where: {
       id: { not: viewerId },
+      // Not people who haven't finished signing up
+      emailVerified: true,
+      username: { not: null },
       OR: [
         { username: { contains: term, mode: "insensitive" } },
         { name: { contains: term, mode: "insensitive" } },

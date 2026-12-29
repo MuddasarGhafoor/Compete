@@ -40,7 +40,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 /** Saves the browser's timezone on first visit and keeps reminders on (reads the session, so it's suspended). */
 async function BrowserSync() {
   const user = await getCurrentUser();
-  if (!user || user.locked) return null;
+  if (!user || user.locked || !user.username) return null;
   return (
     <>
       <TimezoneSync current={user.timezone} />

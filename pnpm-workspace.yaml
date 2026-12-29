@@ -4,3 +4,8 @@ allowBuilds:
   "@prisma/engines": true
   prisma: true
   esbuild: true
+# Safe versions of packages that Prisma 7's CLI pins to older ones with known security problems.
+# Remove these when moving to Prisma 8 (check with `pnpm audit`).
+overrides:
+  mysql2: ^3.25.0
+  effect: ^3.22.1

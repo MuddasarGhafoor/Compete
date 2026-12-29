@@ -1,13 +1,17 @@
 import "server-only";
-import { betterAuth, type BetterAuthPlugin } from "better-auth";
+import { betterAuth, type BetterAuthPlugin, type GenericEndpointContext, type SocialProviders } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { after } from "next/server";
 import { APIError, createAuthEndpoint, createAuthMiddleware, getIP, getSessionFromCtx, isAPIError, sessionMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
-import { sendPasswordResetEmail } from "@/lib/email";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import { sendAccountExistsEmail, sendPasswordResetEmail, sendVerificationCodeEmail } from "@/lib/email";
+import { isGoogleReady } from "@/lib/google";
 import { prisma } from "@/lib/prisma";
 import { clearConfirmTries, clearSignInTries, enforceLimits, limits } from "@/lib/rate-limit";
+import { siteUrl } from "@/lib/site";
+import { removeUnfinishedSignUps } from "@/lib/unfinished-sign-ups";
 import { nameError, normalizeUsername, usernameError } from "@/lib/validation";
 
 /**
@@ -43,7 +47,12 @@ const limitTries = createAuthMiddleware(async (ctx) => {
     case "/sign-in/email":
       return enforceLimits(limits.signIn(readEmail(ctx.body), ip));
     case "/sign-up/email":
-      return enforceLimits(limits.signUp(ip));
+      await enforceLimits(limits.signUp(readEmail(ctx.body), ip));
+      return removeUnfinishedSignUps(readEmail(ctx.body));
+    case "/email-otp/send-verification-otp":
+      return enforceLimits(limits.sendCode(readEmail(ctx.body), ip));
+    case "/email-otp/verify-email":
+      return enforceLimits(limits.verifyCode(ip));
     case "/request-password-reset":
       return enforceLimits(limits.requestReset(readEmail(ctx.body), ip));
     case "/reset-password":
@@ -82,12 +91,50 @@ async function checkUser<T extends { name?: string } & Record<string, unknown>>(
   return { data: { ...user, ...data } };
 }
 
+/** Google names can be empty or very long; ours are 2 to 50 characters (people can change it on /welcome). */
+function nameFromGoogle(name: string | undefined, email: string) {
+  const options = [name?.trim().slice(0, 50).trim(), email.split("@")[0].slice(0, 50)];
+  return options.find((option) => option && !nameError(option)) ?? "New member";
+}
+
+/** Google signs in with one click on a shared device, so a session locked with the PIN stays locked. */
+async function keepLock<T extends { userId: string }>(session: T, ctx: GenericEndpointContext | null) {
+  if (!ctx?.path?.startsWith("/callback") && ctx?.path !== "/sign-in/social") return;
+  const current = await getSessionFromCtx(ctx).catch(() => null);
+  if (current?.user.id !== session.userId || !current.session.locked) return;
+  return { data: { ...session, locked: true } };
+}
+
+const googleProvider: SocialProviders = {
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    prompt: "select_account",
+    // Google has checked nearly every address; the few it hasn't can't sign in this way.
+    requireEmailVerification: true,
+    // Runs once Google has confirmed who it is, right before the account is looked up.
+    mapProfileToUser: async (profile) => {
+      const email = profile.email.toLowerCase();
+      if (profile.email_verified) await removeUnfinishedSignUps(email);
+      return { name: nameFromGoogle(profile.name, email), image: undefined };
+    },
+  },
+};
+
 // Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment.
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    // New accounts open after entering the emailed code: app/(auth)/verify-email
+    requireEmailVerification: true,
+    // The sign-up page says the same thing for an email that already has an account; its owner gets this.
+    onExistingUserSignUp: async ({ user }) => {
+      await sendAccountExistsEmail({ to: user.email, name: user.name }).catch((error) =>
+        console.error("[email] Could not send the 'you already have an account' email.", error),
+      );
+    },
     // "Forgot password": app/(auth)/forgot-password and reset-password
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
@@ -96,13 +143,35 @@ export const auth = betterAuth({
         console.error("[email] Could not send the password reset email.", error),
       );
     },
-    onPasswordReset: async ({ user }) => clearSignInTries(user.email.toLowerCase()),
+    onPasswordReset: async ({ user }) => {
+      await clearSignInTries(user.email.toLowerCase());
+      // The link came by email, so this also proves the address is theirs.
+      if (!user.emailVerified) await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } });
+    },
   },
-  // Profile changes go through app/actions/profile.ts, which also respects the PIN lock.
-  disabledPaths: ["/update-user"],
+  emailVerification: { autoSignInAfterVerification: true },
+  socialProviders: isGoogleReady ? googleProvider : {},
+  // Same email = same account, but only when both sides are verified (Better Auth's default).
+  account: { encryptOAuthTokens: true },
+  onAPIError: { errorURL: `${siteUrl}/sign-in` },
+  // No URLs for these: profile changes go through app/actions/profile.ts, which also respects the PIN
+  // lock, and email codes through app/actions/auth.ts, which checks whose sign-up it was.
+  disabledPaths: [
+    "/update-user",
+    "/email-otp/send-verification-otp",
+    "/email-otp/check-verification-otp",
+    "/email-otp/verify-email",
+    "/email-otp/request-password-reset",
+    "/email-otp/reset-password",
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
+    "/sign-in/email-otp",
+    "/forget-password/email-otp",
+  ],
   hooks: { before: limitTries, after: forgetTries },
   databaseHooks: {
     user: { create: { before: checkUser }, update: { before: checkUser } },
+    session: { create: { before: keepLock } },
   },
   advanced: {
     // Emails are sent after the response, so its speed doesn't reveal whether an account exists.
@@ -126,5 +195,20 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   // nextCookies lets Server Actions set and clear the session cookie. Must be the last plugin.
-  plugins: [sessionLock(), nextCookies()],
+  plugins: [
+    sessionLock(),
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 15 * 60,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      disableSignUp: true,
+      sendVerificationOTP: async ({ email, otp }) => {
+        await sendVerificationCodeEmail({ to: email, code: otp }).catch((error) =>
+          console.error("[email] Could not send the verification code.", error),
+        );
+      },
+    }),
+    nextCookies(),
+  ],
 });

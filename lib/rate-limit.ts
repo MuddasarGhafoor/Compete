@@ -26,7 +26,16 @@ export const limits = {
     // Many accounts from one place (high, because homes and campuses share one address)
     { key: `sign-in-ip:${hash(ip)}`, max: 60, seconds: 15 * MINUTE },
   ],
-  signUp: (ip: string): Limit[] => [{ key: `sign-up:${hash(ip)}`, max: 20, seconds: 60 * MINUTE }],
+  // Per email too: every sign-up sends that address an email.
+  signUp: (email: string, ip: string): Limit[] => [
+    { key: `sign-up-email:${hash(email)}`, max: 5, seconds: 60 * MINUTE },
+    { key: `sign-up:${hash(ip)}`, max: 20, seconds: 60 * MINUTE },
+  ],
+  sendCode: (email: string, ip: string): Limit[] => [
+    { key: `code:${hash(email)}`, max: 8, seconds: 60 * MINUTE },
+    { key: `code-ip:${hash(ip)}`, max: 40, seconds: 60 * MINUTE },
+  ],
+  verifyCode: (ip: string): Limit[] => [{ key: `code-try:${hash(ip)}`, max: 30, seconds: 15 * MINUTE }],
   requestReset: (email: string, ip: string): Limit[] => [
     { key: `reset-request:${hash(email)}`, max: 3, seconds: 60 * MINUTE },
     { key: `reset-request-ip:${hash(ip)}`, max: 20, seconds: 60 * MINUTE },

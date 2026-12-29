@@ -9,9 +9,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleButton } from "./google-button";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
+  /** Show "Continue with Google" (lib/google.ts). */
+  google: boolean;
 };
 
 const copy = {
@@ -35,7 +38,7 @@ const copy = {
   },
 } as const;
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, google }: AuthFormProps) {
   const text = copy[mode];
   const isSignUp = mode === "sign-up";
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
@@ -56,6 +59,8 @@ export function AuthForm({ mode }: AuthFormProps) {
         <h1 className="font-display text-3xl font-medium tracking-tight">{text.title}</h1>
         <p className="text-sm text-muted-foreground">{text.subtitle}</p>
       </div>
+
+      {google && <GoogleButton />}
 
       <form action={formAction} className="mt-6 space-y-4">
         {isSignUp && (

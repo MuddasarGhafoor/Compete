@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every signed-in page (the app/(app) route group). Must be a literal list for Next.js;
+  // Every signed-in page (the app/(app) route group, plus /welcome). Must be a literal list for Next.js;
   // keep it in sync with components/app/nav-items.ts when adding pages.
   matcher: [
     "/today/:path*",
@@ -26,5 +26,6 @@ export const config = {
     "/friends/:path*",
     "/challenges/:path*",
     "/settings/:path*",
+    "/welcome",
   ],
 };

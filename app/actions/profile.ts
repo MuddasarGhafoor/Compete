@@ -68,7 +68,20 @@ export async function changePassword(input: { currentPassword: string; newPasswo
   return ok("Password changed. Other devices were signed out.");
 }
 
-export async function deleteAccount(input: { password: string }): Promise<ActionResult> {
+/** For people who only sign in with Google: the "forgot password" email also creates a first password. */
+export async function sendPasswordLink(): Promise<ActionResult> {
+  const viewer = await getViewer();
+  if (viewer.isDevUser) return fail("The dev login user has no password."); // dev-login
+  try {
+    await auth.api.requestPasswordReset({ body: { email: viewer.email }, headers: await headers() });
+  } catch (error) {
+    return fail(authError(error, "Couldn't send the email. Try again."));
+  }
+  return ok(`Sent. Open the link in the email to ${viewer.email}.`);
+}
+
+/** Asks for the password, or for the username from people who only sign in with Google. */
+export async function deleteAccount(input: { confirm: string }): Promise<ActionResult> {
   const viewer = await getViewer();
 
   // dev-login: the dev user has no password; delete the row directly.
@@ -78,9 +91,17 @@ export async function deleteAccount(input: { password: string }): Promise<Action
     redirect("/");
   }
 
+  const hasPassword = await prisma.account.count({ where: { userId: viewer.id, password: { not: null } } });
+  if (!hasPassword && normalizeUsername(input.confirm) !== viewer.username) return fail("That isn't your username.");
+  if (!input.confirm) return fail("Enter your password.");
+
   try {
-    await auth.api.deleteUser({ body: { password: input.password }, headers: await headers() });
+    await auth.api.deleteUser({ body: hasPassword ? { password: input.confirm } : {}, headers: await headers() });
   } catch (error) {
+    // Without a password, the sign-in has to be from the last 24 hours.
+    if (error instanceof APIError && error.body?.code === "SESSION_EXPIRED") {
+      return fail("To keep your account safe, sign out, sign in with Google again, and then delete it.");
+    }
     return fail(authError(error, "Couldn't delete your account. Check your password and try again."));
   }
   redirect("/");

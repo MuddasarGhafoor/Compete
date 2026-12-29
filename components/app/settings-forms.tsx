@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CircleAlert, Loader2, LocateFixed, Trash2 } from "lucide-react";
+import { CircleAlert, Loader2, LocateFixed, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { changePassword, deleteAccount, setTimezone, updateProfile } from "@/app/actions/profile";
+import { changePassword, deleteAccount, sendPasswordLink, setTimezone, updateProfile } from "@/app/actions/profile";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -210,12 +210,36 @@ export function PasswordForm({ disabled }: { disabled?: boolean }) {
   );
 }
 
-export function DeleteAccountButton({ isDevUser }: { isDevUser?: boolean }) {
-  const [password, setPassword] = useState("");
+/** Shown instead of PasswordForm to people who only sign in with Google. */
+export function AddPassword({ email }: { email: string }) {
   const { error, pending, run } = useFormAction();
 
   return (
-    <AlertDialog onOpenChange={() => setPassword("")}>
+    <div className="space-y-4 py-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-medium">You sign in with Google</p>
+          <p className="text-sm text-muted-foreground">
+            Want a password too? We&apos;ll send a link to <span className="break-all">{email}</span>.
+          </p>
+        </div>
+        <Button type="button" variant="outline" size="lg" disabled={pending} onClick={() => run(sendPasswordLink)}>
+          {pending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Mail data-icon="inline-start" />}
+          Email me a link
+        </Button>
+      </div>
+      <FormError error={error} />
+    </div>
+  );
+}
+
+/** `username` is only given to people without a password: they type it to confirm. */
+export function DeleteAccountButton({ isDevUser, username }: { isDevUser?: boolean; username?: string | null }) {
+  const [confirm, setConfirm] = useState("");
+  const { error, pending, run } = useFormAction();
+
+  return (
+    <AlertDialog onOpenChange={() => setConfirm("")}>
       <AlertDialogTrigger render={<Button variant="destructive" size="lg" />}>
         <Trash2 data-icon="inline-start" />
         Delete account
@@ -224,7 +248,7 @@ export function DeleteAccountButton({ isDevUser }: { isDevUser?: boolean }) {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            run(() => deleteAccount({ password }));
+            run(() => deleteAccount({ confirm }));
           }}
           className="grid gap-4"
         >
@@ -236,13 +260,17 @@ export function DeleteAccountButton({ isDevUser }: { isDevUser?: boolean }) {
           </AlertDialogHeader>
           {!isDevUser && (
             <div className="space-y-2">
-              <Label htmlFor="delete-password">Enter your password to confirm</Label>
+              <Label htmlFor="delete-confirm">
+                {username ? `Type your username (${username}) to confirm` : "Enter your password to confirm"}
+              </Label>
               <Input
-                id="delete-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                id="delete-confirm"
+                type={username ? "text" : "password"}
+                autoComplete={username ? "off" : "current-password"}
+                autoCapitalize="none"
+                spellCheck={false}
+                value={confirm}
+                onChange={(event) => setConfirm(event.target.value)}
                 required
                 className="h-10"
               />
